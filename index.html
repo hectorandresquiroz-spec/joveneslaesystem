@@ -193,6 +193,11 @@
         .btn-quick.q-egresos { background: linear-gradient(135deg,#8e8e93,#636366); }
         .btn-quick.q-sincontacto { background: linear-gradient(135deg,#e67e22,#f5a623); }
         .btn-quick.q-vigentes { background: linear-gradient(135deg,#28cd41,#1a9e2f); }
+        .btn-quick.q-buscar { background: linear-gradient(135deg,#af52de,#7d3cc8); }
+        .buscador-filtros { display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:10px; padding:14px 22px; border-bottom:1px solid var(--apple-border); background:#f7f9fc; }
+        .buscador-filtros label { display:block; font-size:11px; font-weight:600; text-transform:uppercase; color:var(--apple-gray); margin-bottom:4px; }
+        .buscador-filtros input[type=date] { width:100%; padding:6px 10px; border:1px solid var(--apple-border); border-radius:8px; font-size:13px; background:white; }
+        .buscador-filtros select { width:100%; padding:7px 10px; border:1px solid var(--apple-border); border-radius:8px; font-size:13px; background:white; }
 
         .quick-modal { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.45); z-index:9000; align-items:center; justify-content:center; padding:20px; }
         .quick-modal.show { display:flex; }
@@ -1083,6 +1088,30 @@
         </div>
     </div>
 
+    <!-- Modal buscador por fechas -->
+    <div class="quick-modal" id="buscadorModal" onclick="if(event.target===this) cerrarBuscadorFechas()">
+        <div class="quick-box" style="max-width:1050px;">
+            <div class="quick-head">
+                <h3><i class="fas fa-calendar-alt" style="color:#7d3cc8"></i> Buscar por fechas <span id="buscadorCount" style="font-size:14px;color:#888;font-weight:500;"></span></h3>
+                <div class="quick-tools">
+                    <button class="btn-excel" onclick="exportarBuscadorFechas()" style="padding:6px 14px;font-size:13px;"><i class="fas fa-file-excel"></i> Excel</button>
+                    <button class="quick-close" onclick="cerrarBuscadorFechas()"><i class="fas fa-times"></i></button>
+                </div>
+            </div>
+            <div class="buscador-filtros">
+                <div><label>Movimiento</label>
+                    <select id="bfMovimiento" onchange="renderBuscadorFechas()">
+                        <option value="ingreso">Ingresados</option>
+                        <option value="egreso">Egresados</option>
+                    </select></div>
+                <div><label>Período (año)</label><select id="bfAnio" onchange="aplicarPeriodoBuscador()"></select></div>
+                <div><label>Desde</label><input type="date" id="bfDesde" onchange="document.getElementById('bfAnio').value='';renderBuscadorFechas()"></div>
+                <div><label>Hasta</label><input type="date" id="bfHasta" onchange="document.getElementById('bfAnio').value='';renderBuscadorFechas()"></div>
+            </div>
+            <div class="quick-body" id="buscadorBody"></div>
+        </div>
+    </div>
+
     <div class="app-container" id="appContainer" style="display: none;">
         <header class="header">
             <div class="header-content">
@@ -1118,7 +1147,7 @@
                 <div class="stats-dashboard" id="statsDashboard">
                     <div class="stats-header">
                         <h2><i class="fas fa-chart-bar"></i> Panel Estadístico</h2>
-                        <div style="display:flex;gap:10px;"><button class="btn-excel" onclick="exportarEstadisticasExcel()" style="padding:8px 16px;"><i class="fas fa-file-excel"></i> Descargar Excel</button><button onclick="exportarEstadisticasPDF()" style="background:linear-gradient(135deg,#ff3b30,#c0392b);color:white;padding:8px 16px;border-radius:20px;border:none;font-weight:500;cursor:pointer;display:flex;align-items:center;gap:8px;font-size:14px;"><i class="fas fa-file-pdf"></i> Descargar PDF</button></div>
+                        <div style="display:flex;gap:10px;"><button class="btn-excel" onclick="exportarEstadisticasExcel()" style="padding:8px 16px;"><i class="fas fa-file-excel"></i> Descargar Excel</button><button onclick="abrirBuscadorFechas()" style="background:linear-gradient(135deg,#af52de,#7d3cc8);color:white;padding:8px 16px;border-radius:20px;border:none;font-weight:500;cursor:pointer;display:flex;align-items:center;gap:8px;font-size:14px;"><i class="fas fa-calendar-alt"></i> Buscar por fechas</button><button onclick="exportarEstadisticasPDF()" style="background:linear-gradient(135deg,#ff3b30,#c0392b);color:white;padding:8px 16px;border-radius:20px;border:none;font-weight:500;cursor:pointer;display:flex;align-items:center;gap:8px;font-size:14px;"><i class="fas fa-file-pdf"></i> Descargar PDF</button></div>
                     </div>
                     <div class="stats-grid">
                         <div class="stat-card"><h3>Vigentes</h3><div class="stat-number" id="totalVigentes">0</div></div>
@@ -2499,6 +2528,115 @@
             const wb = XLSX.utils.book_new();
             XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(filas), 'Listado');
             XLSX.writeFile(wb, 'jovenes_' + quickTipo + '_' + new Date().toISOString().split('T')[0] + '.xlsx');
+        }
+
+        // ========== BUSCADOR POR FECHAS (desde / hasta / período) ==========
+        let buscadorLista = [];
+
+        function fechaEgresoJoven(j) {
+            // Prioriza la fecha de egreso real; si no existe, usa la fecha en que pasó a No Vigente
+            return j.fechaEgresoReal || (j.fechaNoVigente ? String(j.fechaNoVigente).slice(0,10) : '');
+        }
+
+        function abrirBuscadorFechas() {
+            const selAnio = document.getElementById('bfAnio');
+            const anioActual = new Date().getFullYear();
+            const anios = new Set([anioActual]);
+            todosLosJovenesUnicos().forEach(x => {
+                [x.j.fechaIngresoEUE, fechaEgresoJoven(x.j)].forEach(f => {
+                    const a = parseInt(String(f || '').slice(0,4));
+                    if (a >= 1990 && a <= anioActual + 1) anios.add(a);
+                });
+            });
+            selAnio.innerHTML = '<option value="">— Rango libre —</option>' + [...anios].sort((a,b) => b-a).map(a => `<option value="${a}">${a}</option>`).join('');
+            selAnio.value = String(anioActual);
+            document.getElementById('buscadorModal').classList.add('show');
+            aplicarPeriodoBuscador();
+        }
+
+        function aplicarPeriodoBuscador() {
+            const a = document.getElementById('bfAnio').value;
+            if (a) {
+                document.getElementById('bfDesde').value = a + '-01-01';
+                document.getElementById('bfHasta').value = a + '-12-31';
+            }
+            renderBuscadorFechas();
+        }
+
+        function cerrarBuscadorFechas() { document.getElementById('buscadorModal').classList.remove('show'); }
+
+        function renderBuscadorFechas() {
+            const esIngreso = document.getElementById('bfMovimiento').value === 'ingreso';
+            const desde = document.getElementById('bfDesde').value;
+            const hasta = document.getElementById('bfHasta').value;
+            const getFecha = j => String((esIngreso ? j.fechaIngresoEUE : fechaEgresoJoven(j)) || '').slice(0,10);
+
+            buscadorLista = todosLosJovenesUnicos()
+                .filter(x => {
+                    const f = getFecha(x.j);
+                    if (!f) return false;
+                    return (!desde || f >= desde) && (!hasta || f <= hasta);
+                })
+                .sort((a,b) => getFecha(b.j).localeCompare(getFecha(a.j)));
+
+            const esc = t => String(t == null ? '' : t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+            const color = esIngreso ? '#0071e3' : '#636366';
+            const nVig = buscadorLista.filter(x => x.lista === 'vigentes').length;
+            const nNoVig = buscadorLista.length - nVig;
+            document.getElementById('buscadorCount').textContent = '(' + buscadorLista.length + ')';
+            const body = document.getElementById('buscadorBody');
+
+            let html = `<p style="font-size:13px;color:#555;margin-bottom:12px;"><b>${buscadorLista.length}</b> joven(es) ${esIngreso ? 'ingresado(s)' : 'egresado(s)'} — <span style="color:#1a9e2f;font-weight:600;">${nVig} vigente(s)</span> · <span style="color:#c0392b;font-weight:600;">${nNoVig} no vigente(s)</span></p>`;
+            if (!buscadorLista.length) {
+                body.innerHTML = html + '<p style="text-align:center;color:#888;padding:30px;">No hay jóvenes en ese período.</p>';
+                return;
+            }
+            html += `<div style="overflow-x:auto;"><table class="quick-table"><thead><tr style="background:${color};">
+                <th style="border-radius:8px 0 0 0;">N°</th><th>Nombre</th><th>RUT</th><th>Comuna</th><th>Tribunal</th><th>RIT</th><th>RUC</th><th>${esIngreso ? 'F. ingreso' : 'F. egreso'}</th><th style="border-radius:0 8px 0 0;">Situación</th></tr></thead><tbody>`;
+            buscadorLista.forEach((x, i) => {
+                const j = x.j;
+                const badge = x.lista === 'vigentes'
+                    ? '<span class="badge-vigente" style="margin-left:0;">VIGENTE</span>'
+                    : '<span class="badge-no-vigente" style="margin-left:0;">NO VIGENTE</span>';
+                html += `<tr style="background:${i%2===0?'#fff':'#f7f9fc'};" onclick="abrirJovenDesdeBuscador('${esc(j.id)}','${x.lista}')">
+                    <td style="color:#888;">${i+1}</td>
+                    <td style="font-weight:600;color:#1d1d1f;">${esc(j.nombre)}</td>
+                    <td>${esc(j.rut||'—')}</td>
+                    <td>${esc(j.comuna||'—')}</td>
+                    <td>${esc(j.tribunalOrigen||'—')}</td>
+                    <td>${esc(j.ritCausa||'—')}</td>
+                    <td>${esc(j.rucCausa||'—')}</td>
+                    <td>${esc(fmtDDMMYYYY(getFecha(j))||'—')}</td>
+                    <td>${badge}</td></tr>`;
+            });
+            body.innerHTML = html + '</tbody></table></div>';
+        }
+
+        function abrirJovenDesdeBuscador(id, lista) {
+            cerrarBuscadorFechas();
+            toggleView(lista);
+            selectJoven(id);
+        }
+
+        function exportarBuscadorFechas() {
+            if (!buscadorLista.length) { alert('No hay datos para exportar.'); return; }
+            const filas = buscadorLista.map(x => ({
+                'Nombre': x.j.nombre || '',
+                'RUT': x.j.rut || '',
+                'Comuna': x.j.comuna || '',
+                'Tribunal origen': x.j.tribunalOrigen || '',
+                'Tribunal ejecución': x.j.tribunalEjecucion || '',
+                'RIT causa': x.j.ritCausa || '',
+                'RUC causa': x.j.rucCausa || '',
+                'Fecha ingreso EUE': fmtDDMMYYYY(x.j.fechaIngresoEUE),
+                'Fecha egreso': fmtDDMMYYYY(fechaEgresoJoven(x.j)),
+                'Motivo de egreso': x.j.motivoEgreso || '',
+                'Situación': x.lista === 'vigentes' ? 'Vigente' : 'No vigente',
+                'Situación EUE': x.j.situacionEUE || ''
+            }));
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(filas), 'Búsqueda');
+            XLSX.writeFile(wb, 'busqueda_fechas_' + (document.getElementById('bfMovimiento').value) + '_' + new Date().toISOString().split('T')[0] + '.xlsx');
         }
 
         function toggleDashboard() {
