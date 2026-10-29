@@ -11,6 +11,8 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.0.0/dist/chartjs-plugin-datalabels.min.js"></script>
     
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
     <!-- Firebase -->
     <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-firestore-compat.js"></script>
@@ -1047,6 +1049,75 @@
             .charts-container { grid-template-columns: 1fr; }
         }
     </style>
+
+    <style id="dashboard">
+        .dash-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:18px;}
+        .dash-title{font-size:20px;font-weight:700;letter-spacing:-.3px;}
+        .dash-sub{font-size:13px;color:var(--apple-gray);margin-top:2px;}
+        .btn-combinar{background:linear-gradient(135deg,#6366f1,#8b5cf6);color:#fff;border:none;border-radius:12px;padding:10px 18px;font-weight:600;font-size:14px;cursor:pointer;display:flex;align-items:center;gap:8px;box-shadow:0 6px 16px rgba(99,102,241,.3);transition:transform .15s cubic-bezier(.23,1,.32,1),box-shadow .2s;}
+        .btn-combinar:hover{transform:translateY(-1px);box-shadow:0 10px 22px rgba(99,102,241,.38);}
+        .btn-combinar:active{transform:scale(.97);}
+        .dash-grid{display:grid;grid-template-columns:repeat(12,1fr);gap:20px;}
+        .dash-grid .chart-box{border-radius:18px;padding:22px;border:1px solid rgba(15,23,42,.06);box-shadow:0 1px 2px rgba(15,23,42,.04),0 10px 28px rgba(15,23,42,.06);min-width:0;}
+        .dash-full{grid-column:1/-1;} .dash-half{grid-column:span 6;} .dash-third{grid-column:span 4;}
+        .dash-grid .chart-box h3{font-size:15px;margin-bottom:16px;}
+        .h-ico{width:30px;height:30px;border-radius:9px;background:linear-gradient(135deg,#6366f1,#8b5cf6);display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;}
+        .chart-box h3 .h-ico i{color:#fff;font-size:13px;}
+        .chart-box canvas.tall{max-height:260px !important;}
+        .mini-kpi{font-size:13px;color:#555;margin:-4px 0 12px;display:flex;align-items:baseline;gap:5px;flex-wrap:wrap;}
+        .mini-kpi b{font-size:22px;color:#1d1d1f;} .mini-kpi span{background:#eef2ff;color:#4f46e5;border-radius:8px;padding:1px 8px;font-weight:600;font-size:12px;}
+        .map-wrap{display:grid;grid-template-columns:2fr 1fr;gap:18px;}
+        #mapaComunas{height:400px;border-radius:14px;overflow:hidden;z-index:0;border:1px solid #e8e8ec;}
+        .map-side{max-height:400px;overflow-y:auto;padding-right:4px;}
+        .map-side-title{font-size:12px;font-weight:600;color:var(--apple-gray);margin-bottom:10px;}
+        .rank-row{display:grid;grid-template-columns:110px 1fr 28px;align-items:center;gap:8px;font-size:13px;margin-bottom:9px;}
+        .rank-name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+        .rank-bar{background:#eef2ff;border-radius:6px;height:8px;overflow:hidden;}
+        .rank-bar i{display:block;height:100%;background:linear-gradient(90deg,#6366f1,#8b5cf6);border-radius:6px;}
+        .rank-row b{text-align:right;}
+        .rank-note{margin-top:12px;font-size:12px;color:#8a6d00;background:#fff8e1;border-radius:10px;padding:8px 10px;}
+        #mapaComunas{background:#e9eef4;}
+        .map-label{background:rgba(255,255,255,.92);border:none;border-radius:6px;box-shadow:0 1px 4px rgba(0,0,0,.2);font-size:11px;font-weight:600;color:#1d1d1f;padding:2px 6px;}
+        .map-label:before{display:none;}
+        .map-count{color:#fff;font-weight:700;font-size:12px;text-align:center;line-height:20px;text-shadow:0 1px 2px rgba(0,0,0,.45);pointer-events:none;}
+        @media (max-width:900px){.dash-half,.dash-third{grid-column:1/-1;} .map-wrap{grid-template-columns:1fr;} #mapaComunas{height:320px;}}
+
+        /* KPIs superiores */
+        .stat-card{position:relative;overflow:hidden;text-align:left;border-radius:16px;}
+        .stat-card::before{content:'';position:absolute;left:0;top:0;bottom:0;width:4px;background:linear-gradient(180deg,#6366f1,#8b5cf6);}
+        .stat-card:nth-child(2)::before{background:linear-gradient(180deg,#f59e0b,#fbbf24);}
+        .stat-card:nth-child(3)::before{background:linear-gradient(180deg,#64748b,#94a3b8);}
+        .stat-card:nth-child(4)::before{background:linear-gradient(180deg,#10b981,#34d399);}
+
+        /* Combinador */
+        .comb-box{max-width:1200px;height:88vh;}
+        .comb-layout{display:grid;grid-template-columns:300px 1fr;flex:1;min-height:0;}
+        #combControles{padding:16px 18px;border-right:1px solid var(--apple-border);overflow-y:auto;background:#f9fafc;border-radius:0 0 0 16px;}
+        #combResultado{padding:16px 22px;overflow-y:auto;}
+        .comb-lbl{display:block;font-size:12px;font-weight:600;color:var(--apple-gray);margin:12px 0 4px;}
+        #combControles select{width:100%;padding:8px 10px;border:1px solid var(--apple-border);border-radius:10px;font-size:13px;background:#fff;}
+        .comb-check{display:flex;align-items:center;gap:8px;font-size:13px;margin:14px 0 4px;}
+        .comb-filtros-head{display:flex;justify-content:space-between;align-items:center;margin:18px 0 4px;font-size:13px;font-weight:700;}
+        .comb-filtros-head button{background:none;border:none;color:#6366f1;font-size:12px;cursor:pointer;font-weight:600;}
+        .comb-hint{font-size:11px;color:var(--apple-gray);margin-bottom:8px;}
+        .comb-filtro{background:#fff;border:1px solid var(--apple-border);border-radius:10px;margin-bottom:6px;}
+        .comb-filtro summary{padding:8px 12px;font-size:13px;font-weight:500;cursor:pointer;list-style:none;display:flex;justify-content:space-between;}
+        .comb-filtro summary::-webkit-details-marker{display:none;}
+        .comb-cnt{color:#6366f1;font-weight:700;}
+        .comb-chips{padding:4px 12px 10px;max-height:170px;overflow-y:auto;}
+        .comb-chips label{display:flex;align-items:center;gap:8px;font-size:12.5px;padding:3px 0;cursor:pointer;}
+        .comb-resumen{font-size:14px;margin-bottom:12px;} .comb-resumen b{font-size:22px;}
+        .comb-tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;}
+        .comb-tags span{background:#eef2ff;color:#4f46e5;border-radius:8px;padding:3px 10px;font-size:12px;font-weight:500;}
+        .comb-canvas{height:340px;position:relative;margin-bottom:18px;}
+        .comb-tabla-wrap{overflow-x:auto;}
+        .comb-tabla{width:100%;border-collapse:collapse;font-size:13px;}
+        .comb-tabla th{background:#f1f3f9;color:#44505c;padding:9px 12px;text-align:left;font-weight:600;white-space:nowrap;}
+        .comb-tabla td{padding:8px 12px;border-bottom:1px solid #eef0f3;}
+        .comb-tabla tr.comb-total td{font-weight:700;background:#f9fafc;}
+        .comb-vacio{text-align:center;color:#888;padding:50px 20px;}
+        @media (max-width:800px){.comb-layout{grid-template-columns:1fr;overflow-y:auto;} #combControles{border-right:none;border-bottom:1px solid var(--apple-border);overflow:visible;} #combResultado{overflow:visible;}}
+    </style>
 </head>
 <body>
     <!-- Modal de Login -->
@@ -1112,6 +1183,23 @@
         </div>
     </div>
 
+    <!-- Modal combinar variables -->
+    <div class="quick-modal" id="combinarModal" onclick="if(event.target===this) cerrarCombinar()">
+        <div class="quick-box comb-box">
+            <div class="quick-head">
+                <h3><i class="fas fa-layer-group" style="color:#667eea"></i> Combinar variables</h3>
+                <div class="quick-tools">
+                    <button class="btn-excel" onclick="exportarCombinado()" style="padding:6px 14px;font-size:13px;"><i class="fas fa-file-excel"></i> Excel</button>
+                    <button class="quick-close" onclick="cerrarCombinar()"><i class="fas fa-times"></i></button>
+                </div>
+            </div>
+            <div class="comb-layout">
+                <aside id="combControles"></aside>
+                <section id="combResultado"></section>
+            </div>
+        </div>
+    </div>
+
     <div class="app-container" id="appContainer" style="display: none;">
         <header class="header">
             <div class="header-content">
@@ -1165,34 +1253,66 @@
 
                     <!-- ===== TAB: RESUMEN GENERAL ===== -->
                     <div class="stats-tab-panel active" data-tab="resumen">
-                    <div class="charts-container">
-                        <div class="chart-box">
-                            <h3><i class="fas fa-tag"></i> Categorías de Sanción <button class="sort-btn" onclick="sortChart('chartSanciones')"><i class="fas fa-sort-amount-down" id="iconSanciones"></i></button></h3>
+                    <div class="dash-toolbar">
+                        <div>
+                            <div class="dash-title">Perfil de los jóvenes</div>
+                            <div class="dash-sub" id="dashUniverso"></div>
+                        </div>
+                        <button class="btn-combinar" onclick="abrirCombinar()"><i class="fas fa-layer-group"></i> Combinar variables</button>
+                    </div>
+                    <div class="dash-grid">
+                        <div class="chart-box dash-full">
+                            <h3><span class="h-ico"><i class="fas fa-map-marked-alt"></i></span> Localidad de origen</h3>
+                            <div class="map-wrap">
+                                <div id="mapaComunas"></div>
+                                <div class="map-side">
+                                    <div class="map-side-title">Jóvenes por comuna</div>
+                                    <div id="rankingComunas"></div>
+                                    <div id="comunasSinUbicar"></div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="chart-box dash-half">
+                            <h3><span class="h-ico"><i class="fas fa-tag"></i></span> Categorías de sanción <button class="sort-btn" onclick="sortChart('chartSanciones')"><i class="fas fa-sort-amount-down" id="iconSanciones"></i></button></h3>
                             <canvas id="chartSanciones"></canvas>
                         </div>
-                        <div class="chart-box">
-                            <h3><i class="fas fa-gavel"></i> Tipos de Delito</h3>
+                        <div class="chart-box dash-half">
+                            <h3><span class="h-ico"><i class="fas fa-gavel"></i></span> Tipos de delito</h3>
                             <canvas id="chartDelitos"></canvas>
                         </div>
-                    </div>
-                    <div class="charts-container">
-                        <div class="chart-box">
-                            <h3><i class="fas fa-home"></i> Tipo de Familia <button class="sort-btn" onclick="sortChart('chartFamilia')"><i class="fas fa-sort-amount-down" id="iconFamilia"></i></button></h3>
+                        <div class="chart-box dash-half">
+                            <h3><span class="h-ico"><i class="fas fa-home"></i></span> Tipo de familia <button class="sort-btn" onclick="sortChart('chartFamilia')"><i class="fas fa-sort-amount-down" id="iconFamilia"></i></button></h3>
                             <canvas id="chartFamilia"></canvas>
                         </div>
-                        <div class="chart-box">
-                            <h3><i class="fas fa-calendar-alt"></i> Rango Etario <button class="sort-btn" onclick="sortChart('chartRangoEtario')"><i class="fas fa-sort-amount-down" id="iconRangoEtario"></i></button></h3>
+                        <div class="chart-box dash-half">
+                            <h3><span class="h-ico"><i class="fas fa-calendar-alt"></i></span> Rango etario <button class="sort-btn" onclick="sortChart('chartRangoEtario')"><i class="fas fa-sort-amount-down" id="iconRangoEtario"></i></button></h3>
                             <canvas id="chartRangoEtario"></canvas>
                         </div>
-                    </div>
-                    <div class="chart-box" style="margin-top:20px;">
-                        <h3><i class="fas fa-chart-network"></i> Tipicidad Penal por Rango Etario</h3>
-                        <canvas id="chartTipicidad"></canvas>
+                        <div class="chart-box dash-third">
+                            <h3><span class="h-ico"><i class="fas fa-graduation-cap"></i></span> Situación académica</h3>
+                            <div class="mini-kpi" id="kpiEstudia"></div>
+                            <canvas id="chartAcademica" class="tall"></canvas>
+                        </div>
+                        <div class="chart-box dash-third">
+                            <h3><span class="h-ico"><i class="fas fa-briefcase"></i></span> Situación laboral</h3>
+                            <div class="mini-kpi" id="kpiTrabaja"></div>
+                            <canvas id="chartLaboral" class="tall"></canvas>
+                        </div>
+                        <div class="chart-box dash-third">
+                            <h3><span class="h-ico"><i class="fas fa-users"></i></span> Pertenencia étnica</h3>
+                            <div class="mini-kpi" id="kpiEtnia"></div>
+                            <canvas id="chartEtnia" class="tall"></canvas>
+                        </div>
                     </div>
                     </div>
 
                     <!-- ===== TAB: ALERTAS Y PLAZOS ===== -->
                     <div class="stats-tab-panel" data-tab="alertas">
+                    <div style="display:flex; justify-content:flex-end; margin-bottom:14px;">
+                        <button onclick="exportarVencimientosPDF()" style="background:linear-gradient(135deg,#ff3b30,#c0392b); color:white; padding:9px 18px; border-radius:20px; border:none; font-weight:600; cursor:pointer; display:flex; align-items:center; gap:8px; font-size:13px;">
+                            <i class="fas fa-file-pdf"></i> PDF vencimientos próximos 7 días
+                        </button>
+                    </div>
                     <!-- INGRESO SIN CONTACTO -->
                     <div class="chart-box" style="grid-column: 1 / -1; border:1.5px solid #ff9f0a;">
                         <h3 style="color:#b8660a;"><i class="fas fa-user-clock"></i> Jóvenes con Ingreso Sin Contacto</h3>
@@ -1622,7 +1742,7 @@
         let pendingAction = null;
         let sincronizacionActiva = true;
 
-        const chartColors = ['#667eea', '#764ba2', '#f093fb', '#f5576c', '#4facfe', '#00f2fe', '#43e97b', '#38f9d7', '#fa709a', '#fee140'];
+        const chartColors = ['#6366f1','#22d3ee','#f59e0b','#10b981','#ef4444','#8b5cf6','#ec4899','#14b8a6','#3b82f6','#a3a3a3'];
 
         // ========== FUNCIONES PARA AGREGAR TIPOS DE DELITO ==========
         function agregarTipoDelito(selectId) {
@@ -2153,8 +2273,8 @@
             let html = '';
 
             // Próximo informe de seguimiento
-            if (j.fechaAprobacionPlan) {
-                const informes = calcularInformesSeguimiento(j.fechaAprobacionPlan, j.fechaIngresoEUE, j.s1anios, j.s1meses, j.s1dias);
+            if (getBaseInformes(j)) {
+                const informes = calcularInformesSeguimiento(j);
                 const proximo = (informes || []).filter(inf => inf.fecha >= hoy)[0];
                 if (proximo) {
                     const dias = Math.round((proximo.fecha - hoy) / (1000*60*60*24));
@@ -2320,6 +2440,13 @@
                 j.fechaCreacion = new Date().toISOString();
             }
             j.fechaActualizacion = new Date().toISOString();
+            if (editingId) {
+                const prevJ = (currentView === 'vigentes' ? jovenesVigentes : jovenesNoVigentes).find(x => x.id === editingId);
+                if (prevJ) {
+                    if (prevJ.fechaBaseInformes) j.fechaBaseInformes = prevJ.fechaBaseInformes;
+                    if (prevJ.fechaNoVigente) j.fechaNoVigente = prevJ.fechaNoVigente;
+                }
+            }
             
             if (currentView === 'vigentes') { 
                 if (editingId) { 
@@ -2660,32 +2787,99 @@
 
 
         // ========== INFORMES DE SEGUIMIENTO ==========
-        function calcularInformesSeguimiento(fechaAprobacion, fechaIngresoEUE, s1anios, s1meses, s1dias) {
-            if (!fechaAprobacion) return [];
-            const inicio = new Date(fechaAprobacion + 'T12:00:00');
-            // Calcular fecha fin desde ingreso EUE + duración original de sentencia
+        const FECHA_CORTE_INFORMES_INGRESO = '2026-08-01';
+
+        function sumarMesesSeguro(fecha, meses) {
+            const d = new Date(fecha.getTime());
+            const dia = d.getDate();
+            d.setDate(1);
+            d.setMonth(d.getMonth() + meses);
+            const ultimo = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+            d.setDate(Math.min(dia, ultimo));
+            return d;
+        }
+
+        // Fecha desde la que corren los 3 meses de los informes de seguimiento:
+        // 1) fecha manual (si el usuario la modificó), 2) ingreso efectivo (EUE) si es desde agosto 2026,
+        // 3) fecha de aprobación del Plan Inicial (jóvenes anteriores).
+        function getBaseInformes(j) {
+            if (j.fechaBaseInformes) return { fecha: j.fechaBaseInformes, origen: 'manual' };
+            if (j.fechaIngresoEUE && j.fechaIngresoEUE >= FECHA_CORTE_INFORMES_INGRESO) return { fecha: j.fechaIngresoEUE, origen: 'ingreso' };
+            if (j.fechaAprobacionPlan) return { fecha: j.fechaAprobacionPlan, origen: 'aprobacion' };
+            return null;
+        }
+
+        function calcularInformesSeguimiento(j) {
+            const base = getBaseInformes(j);
+            if (!base) return [];
+            const inicio = new Date(base.fecha + 'T12:00:00');
             let fechaFin;
-            if (fechaIngresoEUE && (s1anios || s1meses || s1dias)) {
-                fechaFin = new Date(fechaIngresoEUE + 'T12:00:00');
-                fechaFin.setFullYear(fechaFin.getFullYear() + (parseInt(s1anios)||0));
-                fechaFin.setMonth(fechaFin.getMonth() + (parseInt(s1meses)||0));
-                fechaFin.setDate(fechaFin.getDate() + (parseInt(s1dias)||0));
+            if (j.fechaIngresoEUE && (j.s1anios || j.s1meses || j.s1dias)) {
+                fechaFin = new Date(j.fechaIngresoEUE + 'T12:00:00');
+                fechaFin.setFullYear(fechaFin.getFullYear() + (parseInt(j.s1anios)||0));
+                fechaFin.setMonth(fechaFin.getMonth() + (parseInt(j.s1meses)||0));
+                fechaFin.setDate(fechaFin.getDate() + (parseInt(j.s1dias)||0));
             } else {
-                // Si no hay datos, máximo 4 años desde aprobación
                 fechaFin = new Date(inicio.getTime() + 1460 * 24 * 60 * 60 * 1000);
             }
             const informes = [];
             let n = 1;
-            let fechaInforme = new Date(inicio);
             while (true) {
-                // Sumar 3 meses exactos
-                fechaInforme = new Date(inicio);
-                fechaInforme.setMonth(fechaInforme.getMonth() + (n * 3));
-                if (fechaInforme > fechaFin) break;
-                informes.push({ numero: n, fecha: new Date(fechaInforme) });
+                const f = sumarMesesSeguro(inicio, n * 3);
+                if (f > fechaFin) break;
+                informes.push({ numero: n, fecha: f });
                 n++;
             }
             return informes;
+        }
+
+        const ORIGEN_BASE_TXT = { manual: 'Manual', ingreso: 'Ingreso efectivo', aprobacion: 'Aprobación Plan' };
+
+        function abrirEditarInformes(id) {
+            const j = jovenesVigentes.find(x => x.id === id);
+            if (!j) return;
+            const base = getBaseInformes(j);
+            document.getElementById('modalCrafftTitle').textContent = j.nombre + ' — Modificar fecha de informe';
+            document.getElementById('modalCrafftContent').innerHTML = `
+                <p style="font-size:13px;color:#555;margin-bottom:12px;">Indique la fecha de informe de seguimiento. Desde esa fecha se contarán 3 meses para el próximo informe, y así sucesivamente.</p>
+                <div style="background:#f5f5f7;border-radius:10px;padding:12px;margin-bottom:12px;font-size:13px;">
+                    <b>Base actual:</b> ${base ? fmtDDMMYYYY(base.fecha) + ' (' + ORIGEN_BASE_TXT[base.origen] + ')' : 'sin fecha'}
+                </div>
+                <label style="display:block;font-size:12px;font-weight:600;color:#888;margin-bottom:4px;">Nueva fecha de informe</label>
+                <input type="date" id="inputBaseInformes" value="${j.fechaBaseInformes || ''}" style="width:100%;padding:10px;border:1px solid #d2d2d7;border-radius:8px;font-size:14px;margin-bottom:14px;">
+                <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;">
+                    ${j.fechaBaseInformes ? `<button class="btn-secondary" onclick="quitarBaseInformes('${j.id}')">Restablecer automática</button>` : ''}
+                    <button class="btn-primary" onclick="guardarBaseInformes('${j.id}')">Guardar</button>
+                </div>`;
+            document.getElementById('modalCrafft').style.display = 'flex';
+        }
+
+        async function persistirJovenVigente(j) {
+            j.fechaActualizacion = new Date().toISOString();
+            try { await db.collection('jovenesVigentes').doc(j.id).set(j); } catch(e) { console.error('Error guardando en Firebase:', e); }
+            localStorage.setItem('jovenesVigentesLAE', JSON.stringify(jovenesVigentes));
+        }
+
+        async function guardarBaseInformes(id) {
+            const j = jovenesVigentes.find(x => x.id === id);
+            const v = document.getElementById('inputBaseInformes').value;
+            if (!j) return;
+            if (!v) { alert('Seleccione una fecha.'); return; }
+            j.fechaBaseInformes = v;
+            await persistirJovenVigente(j);
+            document.getElementById('modalCrafft').style.display = 'none';
+            renderInformesSeguimiento();
+            if (selectedJoven && selectedJoven.id === id) showDetails(j);
+        }
+
+        async function quitarBaseInformes(id) {
+            const j = jovenesVigentes.find(x => x.id === id);
+            if (!j) return;
+            delete j.fechaBaseInformes;
+            await persistirJovenVigente(j);
+            document.getElementById('modalCrafft').style.display = 'none';
+            renderInformesSeguimiento();
+            if (selectedJoven && selectedJoven.id === id) showDetails(j);
         }
 
         function renderInformesSeguimiento() {
@@ -2709,8 +2903,8 @@
             const sinFecha = [];
 
             activos.forEach(j => {
-                if (!j.fechaAprobacionPlan) { sinFecha.push(j); return; }
-                const informes = calcularInformesSeguimiento(j.fechaAprobacionPlan, j.fechaIngresoEUE, j.s1anios, j.s1meses, j.s1dias);
+                if (!getBaseInformes(j)) { sinFecha.push(j); return; }
+                const informes = calcularInformesSeguimiento(j);
                 // Buscar el próximo informe pendiente (fecha >= hoy)
                 const proximos = informes.filter(inf => inf.fecha >= hoy);
                 const vencidos = informes.filter(inf => inf.fecha < hoy);
@@ -2754,20 +2948,21 @@
             }
 
             // Tabla principal
-            html += `<div style="overflow-x:auto;"><table style="width:100%; border-collapse:collapse; font-size:13px; min-width:750px;">
+            html += `<div style="overflow-x:auto;"><table style="width:100%; border-collapse:collapse; font-size:13px; min-width:850px;">
                 <thead><tr style="background:#1A4A8A; color:white;">
                     <th style="padding:10px 12px; text-align:left; border-radius:8px 0 0 0;">Nombre</th>
-                    <th style="padding:10px 12px; text-align:center;">Aprobación Plan</th>
+                    <th style="padding:10px 12px; text-align:center;">Base de cómputo</th>
                     <th style="padding:10px 12px; text-align:center;">Total Informes</th>
                     <th style="padding:10px 12px; text-align:center;">Próximo Informe</th>
                     <th style="padding:10px 12px; text-align:center;">N° Informe</th>
-                    <th style="padding:10px 12px; text-align:center; border-radius:0 8px 0 0;">Estado</th>
+                    <th style="padding:10px 12px; text-align:center;">Estado</th>
+                    <th style="padding:10px 12px; text-align:center; border-radius:0 8px 0 0;">Fecha</th>
                 </tr></thead><tbody>`;
 
             filas.forEach((f, i) => {
                 const bg = i % 2 === 0 ? '#ffffff' : '#f5f5f7';
-                const [yA, mA, dA] = (f.joven.fechaAprobacionPlan||'').split('-');
-                const aprobStr = f.joven.fechaAprobacionPlan ? `${dA}/${mA}/${yA}` : '—';
+                const baseJ = getBaseInformes(f.joven);
+                const aprobStr = baseJ ? `${fmtDDMMYYYY(baseJ.fecha)}<br><span style="font-size:10px;color:#888;font-weight:500;">${ORIGEN_BASE_TXT[baseJ.origen]}</span>` : '—';
 
                 let estadoBadge = '';
                 let proxFechaStr = '—';
@@ -2778,7 +2973,7 @@
                 } else {
                     proxFechaStr = fmtFecha(f.proximo.fecha);
                     if (f.diasRestantes < 0) {
-                        estadoBadge = `<span style="background:#ff3b30;color:white;border-radius:6px;padding:3px 8px;font-size:11px;font-weight:600;">⛔ Vencido</span>`;
+                        estadoBadge = `<span style="background:#ff3b30;color:white;border-radius:6px;padding:3px 8px;font-size:11px;font-weight:600;">✅ Enviado</span>`;
                     } else if (f.diasRestantes <= 3) {
                         estadoBadge = `<span style="background:#ff9f0a;color:white;border-radius:6px;padding:3px 8px;font-size:11px;font-weight:600;">⚠️ ${f.diasRestantes}d</span>`;
                     } else {
@@ -2793,13 +2988,14 @@
                     <td style="padding:9px 12px; text-align:center; font-weight:600; color:#1A4A8A;">${proxFechaStr}</td>
                     <td style="padding:9px 12px; text-align:center; color:#555;">${f.proximo ? 'N°' + f.proximo.numero + ' de ' + f.totalInformes : '—'}</td>
                     <td style="padding:9px 12px; text-align:center;">${estadoBadge}</td>
+                    <td style="padding:9px 12px; text-align:center;"><button onclick="event.stopPropagation(); abrirEditarInformes('${f.joven.id}')" style="background:#0071e3;color:white;border:none;border-radius:6px;padding:5px 10px;font-size:12px;cursor:pointer;" title="Modificar fecha de informe"><i class="fas fa-edit"></i> Modificar</button></td>
                 </tr>`;
             });
 
             if (sinFecha.length > 0) {
                 html += `<tr style="background:#fff5f5; cursor:pointer;" onclick="mostrarSinAprobacion()">
-                    <td colspan="6" style="padding:10px 12px; color:#ff3b30; font-weight:600; text-align:center;">
-                        <i class="fas fa-exclamation-circle"></i> ${sinFecha.length} joven(es) sin fecha de aprobación del plan — Clic para ver quiénes son
+                    <td colspan="7" style="padding:10px 12px; color:#ff3b30; font-weight:600; text-align:center;">
+                        <i class="fas fa-exclamation-circle"></i> ${sinFecha.length} joven(es) sin fecha base de informes del plan — Clic para ver quiénes son
                     </td>
                 </tr>`;
             }
@@ -2808,17 +3004,106 @@
             container.innerHTML = html;
         }
 
+        function exportarVencimientosPDF() {
+            const { jsPDF } = window.jspdf;
+            const hoy = new Date(); hoy.setHours(12,0,0,0);
+            const DIAS = 7;
+            const fmt = d => String(d.getDate()).padStart(2,'0') + '/' + String(d.getMonth()+1).padStart(2,'0') + '/' + d.getFullYear();
+            const nomDia = ['Dom','Lun','Mar','Mie','Jue','Vie','Sab'];
+            const activos = jovenesVigentes.filter(j => j.situacionEUE === 'Vigente' || j.situacionEUE === 'Ingreso sin contacto');
+            const dif = f => Math.round((f - hoy) / 86400000);
+
+            const informes = [], planesIni = [], planesProf = [];
+            activos.forEach(j => {
+                if (getBaseInformes(j)) {
+                    const prox = calcularInformesSeguimiento(j).find(inf => inf.fecha >= hoy);
+                    if (prox && dif(prox.fecha) <= DIAS) informes.push({ j, fecha: prox.fecha, extra: 'Informe N\u00b0' + prox.numero });
+                }
+                const fp = calcularFechasPlan(j.fechaIngresoEUE);
+                if (fp) {
+                    if (dif(fp.inicial) >= 0 && dif(fp.inicial) <= DIAS) planesIni.push({ j, fecha: fp.inicial, extra: 'Plan Inicial' });
+                    if (dif(fp.profundizado) >= 0 && dif(fp.profundizado) <= DIAS) planesProf.push({ j, fecha: fp.profundizado, extra: 'Plan Profundizado' });
+                }
+            });
+            [informes, planesIni, planesProf].forEach(l => l.sort((a,b) => a.fecha - b.fecha));
+
+            const hasta = new Date(hoy.getTime() + DIAS * 86400000);
+            const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+            const margin = 14, pageW = 297, colW = pageW - margin * 2;
+            let y = 20;
+
+            doc.setFillColor(26, 74, 138);
+            doc.rect(margin, y - 6, colW, 12, 'F');
+            doc.setTextColor(255,255,255); doc.setFontSize(13); doc.setFont(undefined,'bold');
+            doc.text('Vencimientos proximos 7 dias - LAE Los Rios', margin + 4, y + 2);
+            doc.setFontSize(9); doc.setFont(undefined,'normal');
+            doc.text('Generado: ' + fmt(new Date()), pageW - margin - 38, y + 2);
+            doc.setTextColor(0,0,0); y += 14;
+
+            doc.setFontSize(10); doc.setFont(undefined,'bold');
+            doc.text('Periodo: ' + fmt(hoy) + ' al ' + fmt(hasta), margin, y);
+            doc.setFont(undefined,'normal');
+            doc.text('Informes de Seguimiento: ' + informes.length + '   |   Plan Inicial: ' + planesIni.length + '   |   Plan Profundizado: ' + planesProf.length, margin + 80, y);
+            y += 10;
+
+            const cols = [
+                { label: 'N\u00b0', x: margin, maxLen: 4 },
+                { label: 'Nombre', x: margin + 12, maxLen: 38 },
+                { label: 'RUT', x: margin + 90, maxLen: 14 },
+                { label: 'Fecha limite', x: margin + 125, maxLen: 16 },
+                { label: 'Dias restantes', x: margin + 175, maxLen: 14 },
+                { label: 'Detalle', x: margin + 210, maxLen: 24 }
+            ];
+
+            const seccion = (titulo, lista, r, g, b) => {
+                if (y > 165) { doc.addPage(); y = 20; }
+                doc.setFontSize(11); doc.setFont(undefined,'bold'); doc.setTextColor(r, g, b);
+                doc.text(titulo + ' (' + lista.length + ')', margin, y); y += 6;
+                doc.setTextColor(0,0,0);
+                if (lista.length === 0) {
+                    doc.setFontSize(9); doc.setFont(undefined,'italic');
+                    doc.text('Sin vencimientos en los proximos 7 dias.', margin + 2, y); y += 10;
+                    doc.setFont(undefined,'normal');
+                    return;
+                }
+                doc.setFillColor(r, g, b);
+                doc.rect(margin, y - 5, colW, 8, 'F');
+                doc.setTextColor(255,255,255); doc.setFontSize(8); doc.setFont(undefined,'bold');
+                cols.forEach(c => doc.text(c.label, c.x + 1, y));
+                doc.setTextColor(0,0,0); doc.setFont(undefined,'normal');
+                y += 8;
+                lista.forEach((x, i) => {
+                    if (y > 190) { doc.addPage(); y = 20; }
+                    doc.setFillColor(i % 2 ? 245 : 255, i % 2 ? 245 : 255, i % 2 ? 247 : 255);
+                    doc.rect(margin, y - 4, colW, 7, 'F');
+                    doc.setFontSize(8);
+                    const d = dif(x.fecha);
+                    const vals = [i + 1, x.j.nombre || '', x.j.rut || '-', nomDia[x.fecha.getDay()] + ' ' + fmt(x.fecha), d === 0 ? 'HOY' : d + ' dia(s)', x.extra];
+                    cols.forEach((c, k) => doc.text(String(vals[k]).substring(0, c.maxLen), c.x + 1, y));
+                    y += 7;
+                });
+                y += 6;
+            };
+
+            seccion('Informes de Seguimiento', informes, 26, 74, 138);
+            seccion('Plan de Intervencion Inicial (dia 15)', planesIni, 255, 159, 10);
+            seccion('Plan de Intervencion Profundizado (dia 45)', planesProf, 192, 57, 43);
+
+            doc.save('vencimientos_7dias_' + new Date().toISOString().split('T')[0] + '.pdf');
+        }
+
         function mostrarDetalleInformes(id) {
             const j = jovenesVigentes.find(x => x.id === id);
-            if (!j || !j.fechaAprobacionPlan) return;
+            if (!j || !getBaseInformes(j)) return;
             const hoy = new Date(); hoy.setHours(12,0,0,0);
-            const informes = calcularInformesSeguimiento(j.fechaAprobacionPlan, j.fechaIngresoEUE, j.s1anios, j.s1meses, j.s1dias);
-            const [yA,mA,dA] = j.fechaAprobacionPlan.split('-');
+            const informes = calcularInformesSeguimiento(j);
+            const baseD = getBaseInformes(j);
+            const [yA,mA,dA] = baseD.fecha.split('-');
             const fmtFecha = d => String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+d.getFullYear();
 
             document.getElementById('modalCrafftTitle').textContent = j.nombre + ' — Informes de Seguimiento';
             let html = `<div style="background:#f5f5f7; border-radius:10px; padding:12px; margin-bottom:14px; display:flex; justify-content:space-between;">
-                <div><p style="margin:0 0 2px; font-size:12px; color:#888;">Aprobación Plan Inicial</p>
+                <div><p style="margin:0 0 2px; font-size:12px; color:#888;">Base de cómputo (${ORIGEN_BASE_TXT[baseD.origen]})</p>
                 <p style="margin:0; font-weight:700; color:#1A4A8A; font-size:16px;">${dA}/${mA}/${yA}</p></div>
                 <div style="text-align:right;"><p style="margin:0 0 2px; font-size:12px; color:#888;">Total informes en sentencia</p>
                 <p style="margin:0; font-weight:700; color:#1A4A8A; font-size:16px;">${informes.length} informes</p></div>
@@ -2832,7 +3117,7 @@
                 const ok = !vencido && !alerta;
                 const color = vencido ? '#ff3b30' : alerta ? '#ff9f0a' : '#28cd41';
                 const bg = vencido ? '#fff0f0' : alerta ? '#fff8e6' : '#f0fff4';
-                const label = vencido ? '⛔ Vencido hace ' + Math.abs(dias) + 'd' : dias === 0 ? '🔴 HOY' : '📅 Faltan ' + dias + 'd';
+                const label = vencido ? '✅ Enviado hace ' + Math.abs(dias) + 'd' : dias === 0 ? '🔴 HOY' : '📅 Faltan ' + dias + 'd';
 
                 html += `<div style="display:flex; align-items:center; justify-content:space-between; background:${bg}; border-left:4px solid ${color}; border-radius:8px; padding:10px 14px; margin-bottom:8px;">
                     <div style="display:flex; align-items:center; gap:12px;">
@@ -2853,7 +3138,7 @@
 
         function mostrarSinAprobacion() {
             const sinFecha = jovenesVigentes.filter(j =>
-                !j.fechaAprobacionPlan &&
+                !getBaseInformes(j) &&
                 (j.situacionEUE === 'Vigente' || j.situacionEUE === 'Ingreso sin contacto')
             );
             document.getElementById('modalCrafftTitle').textContent = 'Sin fecha de aprobación del Plan Inicial';
@@ -3117,13 +3402,13 @@
                 const bg = i % 2 === 0 ? '#ffffff' : '#f5f5f7';
 
                 const badgeInic = j.diasInic < 0
-                    ? `<span style="background:#ff3b30;color:white;border-radius:6px;padding:3px 8px;font-size:11px;font-weight:600;">Vencido</span>`
+                    ? `<span style="background:#ff3b30;color:white;border-radius:6px;padding:3px 8px;font-size:11px;font-weight:600;">Enviado</span>`
                     : j.diasInic <= 3
                     ? `<span style="background:#ff9f0a;color:white;border-radius:6px;padding:3px 8px;font-size:11px;font-weight:600;">⚠️ ${j.diasInic}d</span>`
                     : `<span style="background:#28cd41;color:white;border-radius:6px;padding:3px 8px;font-size:11px;font-weight:600;">${j.diasInic}d</span>`;
 
                 const badgeProf = j.diasProf < 0
-                    ? `<span style="background:#ff3b30;color:white;border-radius:6px;padding:3px 8px;font-size:11px;font-weight:600;">Vencido</span>`
+                    ? `<span style="background:#ff3b30;color:white;border-radius:6px;padding:3px 8px;font-size:11px;font-weight:600;">Enviado</span>`
                     : j.diasProf <= 3
                     ? `<span style="background:#ff9f0a;color:white;border-radius:6px;padding:3px 8px;font-size:11px;font-weight:600;">⚠️ ${j.diasProf}d</span>`
                     : `<span style="background:#28cd41;color:white;border-radius:6px;padding:3px 8px;font-size:11px;font-weight:600;">${j.diasProf}d</span>`;
@@ -3176,14 +3461,14 @@
                         <p style="margin:0 0 4px; font-size:12px; color:#888;">Plan Inicial (día 15)</p>
                         <p style="margin:0 0 6px; font-weight:700; font-size:16px; color:#1A4A8A;">${formatFecha(fechas.inicial)}</p>
                         <p style="margin:0; font-size:13px; font-weight:600; color:${diasInic<0?'#ff3b30':diasInic<=3?'#ff9f0a':'#28cd41'};">
-                            ${diasInic < 0 ? '⛔ Vencido hace ' + Math.abs(diasInic) + ' días' : diasInic === 0 ? '🔴 Vence HOY' : '📅 Faltan ' + diasInic + ' días'}
+                            ${diasInic < 0 ? '✅ Enviado hace ' + Math.abs(diasInic) + ' días' : diasInic === 0 ? '🔴 Vence HOY' : '📅 Faltan ' + diasInic + ' días'}
                         </p>
                     </div>
                     <div style="background:${diasProf<0?'#fff0f0':diasProf<=3?'#fff8e6':'#f0fff4'}; border-radius:10px; padding:14px; border-left:4px solid ${diasProf<0?'#ff3b30':diasProf<=3?'#ff9f0a':'#28cd41'};">
                         <p style="margin:0 0 4px; font-size:12px; color:#888;">Plan Profundizado (día 45)</p>
                         <p style="margin:0 0 6px; font-weight:700; font-size:16px; color:#1A4A8A;">${formatFecha(fechas.profundizado)}</p>
                         <p style="margin:0; font-size:13px; font-weight:600; color:${diasProf<0?'#ff3b30':diasProf<=3?'#ff9f0a':'#28cd41'};">
-                            ${diasProf < 0 ? '⛔ Vencido hace ' + Math.abs(diasProf) + ' días' : diasProf === 0 ? '🔴 Vence HOY' : '📅 Faltan ' + diasProf + ' días'}
+                            ${diasProf < 0 ? '✅ Enviado hace ' + Math.abs(diasProf) + ' días' : diasProf === 0 ? '🔴 Vence HOY' : '📅 Faltan ' + diasProf + ' días'}
                         </p>
                     </div>
                 </div>
@@ -3877,6 +4162,7 @@
         function switchStatsTab(tab) {
             document.querySelectorAll('.stats-tab-panel').forEach(p => p.classList.toggle('active', p.dataset.tab === tab));
             document.querySelectorAll('.stats-tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+            if (tab === 'resumen' && typeof mapaComunas !== 'undefined' && mapaComunas) setTimeout(() => { mapaComunas.invalidateSize(); ajustarMapaComunas(); }, 80);
         }
 
         // Fija la barra de pestañas al hacer scroll dentro del panel (implementado en JS porque
@@ -3962,6 +4248,497 @@
             if (icon) icon.className = asc ? 'fas fa-sort-amount-up' : 'fas fa-sort-amount-down';
         }
 
+                // ========== DASHBOARD: PERFIL, MAPA Y COMBINADOR ==========
+        const COMUNAS_COORD = {
+            'valdivia':[-39.8196,-73.2452,'Valdivia'],'corral':[-39.8883,-73.4328,'Corral'],'lanco':[-39.4414,-72.7728,'Lanco'],
+            'los lagos':[-39.8531,-72.8117,'Los Lagos'],'mafil':[-39.6578,-72.9506,'Máfil'],'mariquina':[-39.5389,-72.9644,'Mariquina'],
+            'paillaco':[-40.0714,-72.8731,'Paillaco'],'panguipulli':[-39.6431,-72.3328,'Panguipulli'],'la union':[-40.2958,-73.0836,'La Unión'],
+            'futrono':[-40.1306,-72.3939,'Futrono'],'lago ranco':[-40.3153,-72.4986,'Lago Ranco'],'rio bueno':[-40.3350,-72.9556,'Río Bueno'],
+            'temuco':[-38.7359,-72.5904,'Temuco'],'padre las casas':[-38.7667,-72.6000,'Padre Las Casas'],'villarrica':[-39.2857,-72.2279,'Villarrica'],
+            'pucon':[-39.2823,-71.9755,'Pucón'],'loncoche':[-39.3667,-72.6333,'Loncoche'],'gorbea':[-39.1000,-72.6667,'Gorbea'],
+            'freire':[-38.9500,-72.6167,'Freire'],'pitrufquen':[-38.9833,-72.6333,'Pitrufquén'],'cunco':[-38.9333,-72.0333,'Cunco'],
+            'lautaro':[-38.5333,-72.4333,'Lautaro'],'angol':[-37.7957,-72.7151,'Angol'],'osorno':[-40.5739,-73.1317,'Osorno'],
+            'san pablo':[-40.4000,-73.0167,'San Pablo'],'rio negro':[-40.7833,-73.2167,'Río Negro'],'purranque':[-40.9167,-73.1667,'Purranque'],
+            'puyehue':[-40.6833,-72.6167,'Puyehue'],'puerto montt':[-41.4717,-72.9369,'Puerto Montt'],'puerto varas':[-41.3167,-72.9833,'Puerto Varas'],
+            'frutillar':[-41.1167,-73.0500,'Frutillar'],'llanquihue':[-41.2500,-73.0167,'Llanquihue'],'los muermos':[-41.3978,-73.4694,'Los Muermos'],
+            'ancud':[-41.8697,-73.8203,'Ancud'],'castro':[-42.4720,-73.7640,'Castro'],'coyhaique':[-45.5712,-72.0685,'Coyhaique'],
+            'punta arenas':[-53.1638,-70.9171,'Punta Arenas'],'concepcion':[-36.8201,-73.0444,'Concepción'],'chillan':[-36.6066,-72.1034,'Chillán'],
+            'los angeles':[-37.4697,-72.3537,'Los Ángeles'],'talca':[-35.4264,-71.6554,'Talca'],'rancagua':[-34.1708,-70.7444,'Rancagua'],
+            'santiago':[-33.4489,-70.6693,'Santiago'],'valparaiso':[-33.0472,-71.6127,'Valparaíso'],'vina del mar':[-33.0153,-71.5500,'Viña del Mar'],
+            'la serena':[-29.9027,-71.2519,'La Serena'],'antofagasta':[-23.6509,-70.3975,'Antofagasta'],'calama':[-22.4667,-68.9333,'Calama'],
+            'iquique':[-20.2133,-70.1522,'Iquique'],'arica':[-18.4783,-70.3126,'Arica'],
+            'calbuco':[-41.7667,-73.1333,'Calbuco'],
+            'maullin':[-41.6167,-73.6,'Maullín'],
+            'fresia':[-41.15,-73.4167,'Fresia'],
+            'puerto octay':[-40.9667,-72.9,'Puerto Octay'],
+            'quellon':[-43.1167,-73.6167,'Quellón'],
+            'chonchi':[-42.6167,-73.7667,'Chonchi'],
+            'dalcahue':[-42.3833,-73.65,'Dalcahue'],
+            'quemchi':[-42.1333,-73.4667,'Quemchi'],
+            'hualaihue':[-42.0167,-72.7,'Hualaihué'],
+            'chaiten':[-42.9167,-72.7167,'Chaitén'],
+            'cochamo':[-41.4833,-72.3,'Cochamó'],
+            'queilen':[-42.8833,-73.4833,'Queilén'],
+            'quinchao':[-42.4667,-73.4833,'Quinchao'],
+            'san juan de la costa':[-40.5167,-73.4,'San Juan de la Costa'],
+            'puqueldon':[-42.6,-73.65,'Puqueldón'],
+            'victoria':[-38.2333,-72.3333,'Victoria'],
+            'traiguen':[-38.25,-72.6667,'Traiguén'],
+            'collipulli':[-37.95,-72.4333,'Collipulli'],
+            'curacautin':[-38.4333,-71.8833,'Curacautín'],
+            'vilcun':[-38.6667,-72.2333,'Vilcún'],
+            'nueva imperial':[-38.7333,-72.95,'Nueva Imperial'],
+            'carahue':[-38.7167,-73.1667,'Carahue'],
+            'tolten':[-39.2167,-72.9333,'Toltén'],
+            'saavedra':[-38.7833,-73.4,'Saavedra'],
+            'galvarino':[-38.4,-72.7833,'Galvarino'],
+            'lumaco':[-38.1667,-72.9,'Lumaco'],
+            'coronel':[-37.0167,-73.15,'Coronel'],
+            'lota':[-37.0833,-73.15,'Lota'],
+            'talcahuano':[-36.7167,-73.1167,'Talcahuano'],
+            'hualpen':[-36.7833,-73.1,'Hualpén'],
+            'san pedro de la paz':[-36.8333,-73.1,'San Pedro de la Paz'],
+            'chiguayante':[-36.9167,-73.0167,'Chiguayante'],
+            'penco':[-36.7333,-72.9833,'Penco'],
+            'tome':[-36.6167,-72.95,'Tomé'],
+            'lebu':[-37.6,-73.65,'Lebu'],
+            'arauco':[-37.25,-73.3167,'Arauco'],
+            'canete':[-37.8,-73.4,'Cañete'],
+            'curanilahue':[-37.4667,-73.35,'Curanilahue'],
+            'cabrero':[-37.0333,-72.4,'Cabrero'],
+            'yumbel':[-37.1,-72.5667,'Yumbel'],
+            'mulchen':[-37.7167,-72.2333,'Mulchén'],
+            'nacimiento':[-37.5,-72.6667,'Nacimiento'],
+            'santa barbara':[-37.6667,-72.0167,'Santa Bárbara'],
+            'laja':[-37.2833,-72.7,'Laja'],
+            'san carlos':[-36.4167,-71.9667,'San Carlos'],
+            'bulnes':[-36.7333,-72.3,'Bulnes'],
+            'quillon':[-36.7333,-72.4667,'Quillón'],
+            'linares':[-35.85,-71.6,'Linares'],
+            'curico':[-34.9833,-71.2333,'Curicó'],
+            'constitucion':[-35.3333,-72.4167,'Constitución'],
+            'cauquenes':[-35.9667,-72.3167,'Cauquenes'],
+            'parral':[-36.1333,-71.8333,'Parral'],
+            'san javier':[-35.6,-71.7333,'San Javier'],
+            'molina':[-35.1167,-71.2833,'Molina'],
+            'san fernando':[-34.5833,-70.9833,'San Fernando'],
+            'rengo':[-34.4167,-70.8667,'Rengo'],
+            'machali':[-34.1833,-70.65,'Machalí'],
+            'santa cruz':[-34.6333,-71.3667,'Santa Cruz'],
+            'pichilemu':[-34.3833,-72.0,'Pichilemu'],
+            'san vicente':[-34.4333,-71.0833,'San Vicente'],
+            'quilpue':[-33.05,-71.45,'Quilpué'],
+            'villa alemana':[-33.0422,-71.3733,'Villa Alemana'],
+            'quillota':[-32.8833,-71.25,'Quillota'],
+            'san antonio':[-33.5833,-71.6,'San Antonio'],
+            'los andes':[-32.8333,-70.6,'Los Andes'],
+            'san felipe':[-32.75,-70.7167,'San Felipe'],
+            'la calera':[-32.7833,-71.2,'La Calera'],
+            'concon':[-32.9333,-71.5167,'Concón'],
+            'limache':[-33.0,-71.2667,'Limache'],
+            'cartagena':[-33.55,-71.6,'Cartagena'],
+            'puente alto':[-33.6117,-70.5758,'Puente Alto'],
+            'maipu':[-33.5167,-70.7667,'Maipú'],
+            'la florida':[-33.5167,-70.5833,'La Florida'],
+            'las condes':[-33.4083,-70.5667,'Las Condes'],
+            'nunoa':[-33.4569,-70.5975,'Ñuñoa'],
+            'providencia':[-33.4264,-70.6111,'Providencia'],
+            'pudahuel':[-33.4333,-70.7667,'Pudahuel'],
+            'quilicura':[-33.3667,-70.7333,'Quilicura'],
+            'san bernardo':[-33.5917,-70.7,'San Bernardo'],
+            'penalolen':[-33.4833,-70.5333,'Peñalolén'],
+            'la pintana':[-33.5833,-70.6333,'La Pintana'],
+            'el bosque':[-33.5667,-70.6667,'El Bosque'],
+            'renca':[-33.4,-70.7167,'Renca'],
+            'recoleta':[-33.4,-70.6333,'Recoleta'],
+            'cerro navia':[-33.4167,-70.7333,'Cerro Navia'],
+            'estacion central':[-33.4567,-70.6783,'Estación Central'],
+            'colina':[-33.2,-70.6667,'Colina'],
+            'lampa':[-33.2833,-70.8833,'Lampa'],
+            'talagante':[-33.6667,-70.9333,'Talagante'],
+            'melipilla':[-33.6833,-71.2167,'Melipilla'],
+            'penaflor':[-33.6167,-70.9167,'Peñaflor'],
+            'buin':[-33.7333,-70.75,'Buin'],
+            'paine':[-33.8167,-70.75,'Paine'],
+            'huechuraba':[-33.3667,-70.6333,'Huechuraba'],
+            'copiapo':[-27.3667,-70.3333,'Copiapó'],
+            'vallenar':[-28.5833,-70.75,'Vallenar'],
+            'coquimbo':[-29.9533,-71.3436,'Coquimbo'],
+            'ovalle':[-30.6,-71.2,'Ovalle'],
+            'illapel':[-31.6333,-71.1667,'Illapel'],
+            'los vilos':[-31.9167,-71.5167,'Los Vilos'],
+            'tocopilla':[-22.0833,-70.2,'Tocopilla'],
+            'mejillones':[-23.1,-70.45,'Mejillones'],
+            'taltal':[-25.4,-70.4833,'Taltal'],
+            'alto hospicio':[-20.2667,-70.1,'Alto Hospicio'],
+            'pozo almonte':[-20.25,-69.7833,'Pozo Almonte'],
+            'vicuna':[-30.0333,-70.7167,'Vicuña'],
+            'puerto aysen':[-45.4,-72.7,'Puerto Aysén'],
+            'aysen':[-45.4,-72.7,'Aysén'],
+            'chile chico':[-46.5333,-71.7167,'Chile Chico'],
+            'cochrane':[-47.25,-72.5667,'Cochrane'],
+            'natales':[-51.7333,-72.5,'Puerto Natales'],
+            'puerto natales':[-51.7333,-72.5,'Puerto Natales'],
+            'porvenir':[-53.3,-70.3667,'Porvenir'],
+            'puerto williams':[-54.9333,-67.6167,'Puerto Williams']
+        };
+        const ALIAS_COMUNA = { 'san jose de la mariquina':'mariquina','la union ':'la union','rio bueno ':'rio bueno','vina':'vina del mar','pto montt':'puerto montt','pto varas':'puerto varas','stgo':'santiago' };
+
+        function normTxt(t) {
+            return String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/^comuna de\s+/, '').replace(/\s+/g, ' ').trim();
+        }
+        function claveComuna(c) {
+            const n = normTxt(c);
+            if (ALIAS_COMUNA[n]) return ALIAS_COMUNA[n];
+            if (COMUNAS_COORD[n] || !n) return n;
+            const t = ' ' + n.replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ') + ' ';
+            const hit = Object.keys(COMUNAS_COORD).sort((a, b) => b.length - a.length).find(k => t.includes(' ' + k + ' '));
+            return hit || n;
+        }
+        function nombreComuna(c) {
+            const k = claveComuna(c);
+            if (!k) return 'Sin dato';
+            if (COMUNAS_COORD[k]) return COMUNAS_COORD[k][2];
+            return String(c).trim().replace(/\b\w/g, m => m.toUpperCase());
+        }
+
+        let mapaComunas = null, capaComunas = null, chartsPerfil = {};
+        let ultimoUniversoMapa = [], geocodificando = false;
+        const GEO_CACHE_KEY = 'geoComunasCache';
+        function geoCache() { try { return JSON.parse(localStorage.getItem(GEO_CACHE_KEY) || '{}'); } catch (e) { return {}; } }
+        function coordDe(k) {
+            if (COMUNAS_COORD[k]) return COMUNAS_COORD[k];
+            const c = geoCache()[k];
+            return (c && !c.fail) ? [c.lat, c.lng, c.nombre] : null;
+        }
+        // Busca en internet (OpenStreetMap/Nominatim) las comunas que no están en la lista interna y las guarda en el navegador
+        async function geocodificarPendientes(pendientes) {
+            if (geocodificando) return;
+            const cache = geoCache();
+            const porHacer = pendientes.filter(v => v.k && v.k !== '__sin__' && !cache[v.k]);
+            if (!porHacer.length) return;
+            geocodificando = true;
+            let nuevos = 0;
+            for (const v of porHacer) {
+                try {
+                    const r = await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=cl&q=' + encodeURIComponent(v.nombre + ', Chile'), { headers: { 'Accept-Language': 'es' } });
+                    const d = await r.json();
+                    const c2 = geoCache();
+                    c2[v.k] = d && d[0] ? { lat: parseFloat(d[0].lat), lng: parseFloat(d[0].lon), nombre: v.nombre } : { fail: true };
+                    localStorage.setItem(GEO_CACHE_KEY, JSON.stringify(c2));
+                    if (d && d[0]) nuevos++;
+                } catch (e) { break; }
+                await new Promise(res => setTimeout(res, 1200));
+            }
+            geocodificando = false;
+            if (nuevos) renderMapaComunas(ultimoUniversoMapa);
+        }
+
+        function contarPor(lista, getter) {
+            const m = {};
+            lista.forEach(j => {
+                let v = getter(j);
+                v = (v === undefined || v === null || String(v).trim() === '') ? 'Sin dato' : String(v).trim();
+                m[v] = (m[v] || 0) + 1;
+            });
+            return Object.entries(m).sort((a, b) => b[1] - a[1]);
+        }
+
+        function crearGraficoPerfil(id, tipo, pares, opciones) {
+            const el = document.getElementById(id);
+            if (!el) return;
+            if (chartsPerfil[id]) chartsPerfil[id].destroy();
+            const labels = pares.map(x => x[0]), values = pares.map(x => x[1]);
+            const total = values.reduce((a, b) => a + b, 0);
+            const fmtLabel = v => v > 0 ? v + ' (' + (total ? ((v / total) * 100).toFixed(0) : 0) + '%)' : '';
+            const base = {
+                responsive: true, maintainAspectRatio: true,
+                plugins: { legend: { display: tipo === 'doughnut', position: 'bottom', labels: { boxWidth: 10, font: { size: 11 } } } }
+            };
+            let cfg;
+            if (tipo === 'doughnut') {
+                base.cutout = '62%';
+                base.plugins.datalabels = { color: '#fff', font: { weight: 'bold', size: 11 }, formatter: fmtLabel };
+                cfg = { type: 'doughnut', data: { labels, datasets: [{ data: values, backgroundColor: chartColors, borderWidth: 2, borderColor: '#fff' }] }, options: base };
+            } else {
+                base.indexAxis = 'y';
+                base.plugins.datalabels = { anchor: 'end', align: 'end', color: '#1d1d1f', font: { weight: 'bold', size: 11 }, formatter: fmtLabel };
+                base.scales = { x: { beginAtZero: true, grace: '25%', grid: { color: '#eef0f3' } }, y: { grid: { display: false } } };
+                cfg = { type: 'bar', data: { labels, datasets: [{ data: values, backgroundColor: '#6366f1', borderRadius: 6, barThickness: 16 }] }, options: base };
+            }
+            chartsPerfil[id] = new Chart(el, cfg);
+        }
+
+        function ajustarMapaComunas() {
+            if (!mapaComunas || !capaComunas) return;
+            const layers = capaComunas.getLayers();
+            if (!layers.length) { mapaComunas.setView([-39.8, -72.9], 8); return; }
+            mapaComunas.fitBounds(capaComunas.getBounds().pad(0.25), { maxZoom: 10 });
+        }
+
+        function renderMapaComunas(activos) {
+            const cont = document.getElementById('mapaComunas');
+            if (!cont || typeof L === 'undefined') {
+                if (cont) cont.innerHTML = '<p style="padding:20px;color:#888;">No se pudo cargar el mapa (sin conexión).</p>';
+                return;
+            }
+            if (!mapaComunas) {
+                mapaComunas = L.map('mapaComunas', { scrollWheelZoom: false, zoomControl: true }).setView([-39.8, -72.9], 8);
+                let errores = 0, cambiado = false;
+                const base = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
+                    attribution: 'Tiles &copy; Esri', maxZoom: 17
+                }).addTo(mapaComunas);
+                base.on('tileerror', () => {
+                    errores++;
+                    if (errores >= 4 && !cambiado) {
+                        cambiado = true;
+                        mapaComunas.removeLayer(base);
+                        L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; OpenStreetMap', maxZoom: 18 }).addTo(mapaComunas);
+                    }
+                });
+                capaComunas = L.featureGroup().addTo(mapaComunas);
+            }
+            capaComunas.clearLayers();
+            ultimoUniversoMapa = activos;
+
+            const porClave = {};
+            activos.forEach(j => {
+                const k = claveComuna(j.comuna);
+                const key = k || '__sin__';
+                if (!porClave[key]) porClave[key] = { n: 0, nombre: nombreComuna(j.comuna) };
+                porClave[key].n++;
+            });
+            const lista = Object.entries(porClave).sort((a, b) => b[1].n - a[1].n);
+            const max = lista.length ? lista[0][1].n : 1;
+            const sinUbicar = [];
+
+            lista.forEach(([k, v]) => {
+                const c = coordDe(k);
+                if (!c) { sinUbicar.push({ k, n: v.n, nombre: v.nombre }); return; }
+                const r = Math.min(34, 9 + Math.sqrt(v.n) * 6);
+                const m = L.circleMarker([c[0], c[1]], { radius: r, color: '#fff', weight: 2, fillColor: '#6366f1', fillOpacity: 0.7 });
+                m.bindTooltip(c[2], { permanent: true, direction: 'bottom', offset: [0, r - 2], className: 'map-label' });
+                m.addTo(capaComunas);
+                L.marker([c[0], c[1]], { interactive: false, icon: L.divIcon({ className: 'map-count', html: String(v.n), iconSize: [30, 20], iconAnchor: [15, 10] }) }).addTo(capaComunas);
+            });
+
+            document.getElementById('rankingComunas').innerHTML = lista.length ? lista.slice(0, 14).map(([k, v]) =>
+                `<div class="rank-row"><span class="rank-name">${v.nombre}</span><span class="rank-bar"><i style="width:${Math.max(6, (v.n / max) * 100)}%"></i></span><b>${v.n}</b></div>`
+            ).join('') : '<p style="color:#888;font-size:13px;">Sin datos de comuna.</p>';
+
+            const su = document.getElementById('comunasSinUbicar');
+            if (su) su.innerHTML = sinUbicar.length ? '<div class="rank-note"><i class="fas fa-info-circle"></i> Sin ubicar en el mapa: ' +
+                sinUbicar.map(v => v.nombre + ' (' + v.n + ')').join(', ') + '</div>' : '';
+
+            setTimeout(() => { mapaComunas.invalidateSize(); ajustarMapaComunas(); }, 120);
+            geocodificarPendientes(sinUbicar);
+        }
+
+        function renderPerfilDashboard(activos) {
+            const tot = activos.length;
+            const u = document.getElementById('dashUniverso');
+            if (u) u.textContent = tot + ' jóvenes vigentes';
+            const pct = (n) => tot ? Math.round((n / tot) * 100) + '%' : '0%';
+
+            renderMapaComunas(activos);
+
+            const estudian = activos.filter(j => j.estudiaActualmente === 'Sí').length;
+            document.getElementById('kpiEstudia').innerHTML = `<b>${estudian}</b> de ${tot} estudian actualmente <span>${pct(estudian)}</span>`;
+            crearGraficoPerfil('chartAcademica', 'bar', contarPor(activos, j => j.nivelEducacional));
+
+            const trabajan = activos.filter(j => j.situacionLaboral === 'Trabajando' || j.situacionLaboral === 'Estudiante que trabaja').length;
+            document.getElementById('kpiTrabaja').innerHTML = `<b>${trabajan}</b> de ${tot} trabajan <span>${pct(trabajan)}</span>`;
+            crearGraficoPerfil('chartLaboral', 'doughnut', contarPor(activos, j => j.situacionLaboral));
+
+            const conEtnia = activos.filter(j => j.pertenenciaEtnica && j.pertenenciaEtnica !== 'Ninguna').length;
+            document.getElementById('kpiEtnia').innerHTML = `<b>${conEtnia}</b> de ${tot} pertenecen a un pueblo originario <span>${pct(conEtnia)}</span>`;
+            crearGraficoPerfil('chartEtnia', 'doughnut', contarPor(activos, j => j.pertenenciaEtnica));
+        }
+
+        // ----- Combinador de variables -----
+        const VARS_COMB = [
+            { id: 'rangoEtario', label: 'Rango etario', get: j => j.rangoEtario },
+            { id: 'tipoDelito1', label: 'Tipo de delito', get: j => j.tipoDelito1 },
+            { id: 'categoriaSancion', label: 'Categoría de sanción', get: j => getCategoriaSancionReal(j) },
+            { id: 'genero', label: 'Género', get: j => j.genero },
+            { id: 'comuna', label: 'Comuna / localidad', get: j => nombreComuna(j.comuna) },
+            { id: 'pertenenciaEtnica', label: 'Pertenencia étnica', get: j => j.pertenenciaEtnica },
+            { id: 'nivelEducacional', label: 'Nivel educacional', get: j => j.nivelEducacional },
+            { id: 'estudiaActualmente', label: '¿Estudia actualmente?', get: j => j.estudiaActualmente },
+            { id: 'situacionLaboral', label: 'Situación laboral', get: j => j.situacionLaboral },
+            { id: 'tipoFamilia', label: 'Tipo de familia', get: j => j.tipoFamilia },
+            { id: 'consumoDrogas', label: 'Consumo de drogas', get: j => j.consumoDrogas },
+            { id: 'tribunalOrigen', label: 'Tribunal de origen', get: j => j.tribunalOrigen },
+            { id: 'tipoJoven', label: 'Tipo de joven', get: j => j.tipoJoven },
+            { id: 'ruralidad', label: 'Ruralidad', get: j => j.ruralidad }
+        ];
+        const ORDEN_COMB = {
+            rangoEtario: ['14 a 15 años', '16 a 17 años', '18 a 21 años', '22 a 25 años', 'Mayor de 25 años'],
+            categoriaSancion: ['Menor a 1 año', '≥ 1 año', '≥ 2 años', '≥ 3 años']
+        };
+        let chartCombinado = null, combUltimo = null;
+
+        function valorVar(v, j) {
+            const x = v.get(j);
+            return (x === undefined || x === null || String(x).trim() === '') ? 'Sin dato' : String(x).trim();
+        }
+        function escHtml(t) { return String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+
+        function abrirCombinar() {
+            const todos = jovenesVigentes.filter(j => j.situacionEUE === 'Vigente');
+            const opts = VARS_COMB.map(v => `<option value="${v.id}">${v.label}</option>`).join('');
+            const filtros = VARS_COMB.map(v => {
+                const vals = [...new Set(todos.map(j => valorVar(v, j)))];
+                const orden = ORDEN_COMB[v.id];
+                vals.sort((a, b) => orden ? (orden.indexOf(a) + 1 || 99) - (orden.indexOf(b) + 1 || 99) : a.localeCompare(b, 'es'));
+                return `<details class="comb-filtro"><summary>${v.label} <span class="comb-cnt" id="combCnt_${v.id}"></span></summary>
+                    <div class="comb-chips">${vals.map(x => `<label><input type="checkbox" data-var="${v.id}" value="${escHtml(x)}" onchange="renderCombinado()"> ${escHtml(x)}</label>`).join('')}</div></details>`;
+            }).join('');
+            document.getElementById('combControles').innerHTML = `
+                <label class="comb-lbl">Variable principal</label>
+                <select id="combX" onchange="renderCombinado()">${opts}</select>
+                <label class="comb-lbl">Cruzar con (opcional)</label>
+                <select id="combY" onchange="renderCombinado()"><option value="">— Ninguna —</option>${opts}</select>
+                <label class="comb-lbl">Tipo de gráfico</label>
+                <select id="combTipo" onchange="renderCombinado()">
+                    <option value="agrupado">Barras agrupadas</option>
+                    <option value="apilado">Barras apiladas</option>
+                    <option value="horizontal">Barras horizontales</option>
+                </select>
+                <p class="comb-hint" style="margin-top:14px;">Se consideran solo los jóvenes vigentes.</p>
+                <div class="comb-filtros-head"><span>Filtros</span><button type="button" onclick="limpiarFiltrosComb()">Limpiar</button></div>
+                <p class="comb-hint">Marque uno o varios valores. Se combinan: el joven debe cumplir todas las variables filtradas.</p>
+                ${filtros}`;
+            document.getElementById('combX').value = 'rangoEtario';
+            document.getElementById('combY').value = 'tipoDelito1';
+            document.getElementById('combinarModal').classList.add('show');
+            renderCombinado();
+        }
+
+        function cerrarCombinar() {
+            document.getElementById('combinarModal').classList.remove('show');
+            if (chartCombinado) { chartCombinado.destroy(); chartCombinado = null; }
+        }
+
+        function limpiarFiltrosComb() {
+            document.querySelectorAll('#combControles input[data-var]').forEach(i => i.checked = false);
+            renderCombinado();
+        }
+
+        function ordenarValoresComb(varId, entradas) {
+            const orden = ORDEN_COMB[varId];
+            if (orden) return entradas.sort((a, b) => (orden.indexOf(a[0]) + 1 || 99) - (orden.indexOf(b[0]) + 1 || 99));
+            return entradas.sort((a, b) => b[1] - a[1]);
+        }
+
+        function renderCombinado() {
+            const xId = document.getElementById('combX').value;
+            const yId = document.getElementById('combY').value;
+            const tipo = document.getElementById('combTipo').value;
+            const vx = VARS_COMB.find(v => v.id === xId);
+            const vy = yId ? VARS_COMB.find(v => v.id === yId) : null;
+
+            const filtros = {};
+            document.querySelectorAll('#combControles input[data-var]:checked').forEach(i => {
+                (filtros[i.dataset.var] = filtros[i.dataset.var] || new Set()).add(i.value);
+            });
+            VARS_COMB.forEach(v => { const c = document.getElementById('combCnt_' + v.id); if (c) c.textContent = filtros[v.id] ? '(' + filtros[v.id].size + ')' : ''; });
+
+            const universo = jovenesVigentes.filter(j => j.situacionEUE === 'Vigente');
+            const lista = universo.filter(j => VARS_COMB.every(v => !filtros[v.id] || filtros[v.id].has(valorVar(v, j))));
+
+            const conteoX = {};
+            const matriz = {};
+            lista.forEach(j => {
+                const x = valorVar(vx, j);
+                conteoX[x] = (conteoX[x] || 0) + 1;
+                if (vy) {
+                    const y = valorVar(vy, j);
+                    (matriz[x] = matriz[x] || {});
+                    matriz[x][y] = (matriz[x][y] || 0) + 1;
+                }
+            });
+            const filas = ordenarValoresComb(xId, Object.entries(conteoX)).map(e => e[0]);
+            let series = [];
+            if (vy) {
+                const conteoY = {};
+                lista.forEach(j => { const y = valorVar(vy, j); conteoY[y] = (conteoY[y] || 0) + 1; });
+                series = ordenarValoresComb(yId, Object.entries(conteoY)).map(e => e[0]);
+            }
+
+            const activosTxt = Object.keys(filtros).map(id => VARS_COMB.find(v => v.id === id).label + ': ' + [...filtros[id]].join(', '));
+            let html = `<div class="comb-resumen"><b>${lista.length}</b> joven(es) coinciden${activosTxt.length ? ' con los filtros' : ''}
+                ${activosTxt.length ? '<div class="comb-tags">' + activosTxt.map(t => '<span>' + escHtml(t) + '</span>').join('') + '</div>' : ''}</div>`;
+
+            if (!lista.length) {
+                document.getElementById('combResultado').innerHTML = html + '<p class="comb-vacio">No hay jóvenes con esa combinación. Quite algún filtro para ver resultados.</p>';
+                if (chartCombinado) { chartCombinado.destroy(); chartCombinado = null; }
+                combUltimo = null;
+                return;
+            }
+
+            html += '<div class="comb-canvas"><canvas id="chartCombinado"></canvas></div><div class="comb-tabla-wrap"><table class="comb-tabla"><thead><tr><th>' + escHtml(vx.label) + '</th>';
+            const header = [vx.label];
+            const filasExport = [];
+            if (vy) {
+                series.forEach(sv => { html += '<th>' + escHtml(sv) + '</th>'; header.push(sv); });
+                html += '<th>Total</th><th>%</th></tr></thead><tbody>';
+                header.push('Total', '%');
+            } else {
+                html += '<th>Cantidad</th><th>%</th></tr></thead><tbody>';
+                header.push('Cantidad', '%');
+            }
+            const totalGen = lista.length;
+            filas.forEach(f => {
+                const tot = conteoX[f];
+                const pct = ((tot / totalGen) * 100).toFixed(1) + '%';
+                html += '<tr><td>' + escHtml(f) + '</td>';
+                const fila = [f];
+                if (vy) series.forEach(sv => { const n = (matriz[f] && matriz[f][sv]) || 0; html += '<td>' + (n || '–') + '</td>'; fila.push(n); });
+                html += '<td><b>' + tot + '</b></td><td>' + pct + '</td></tr>';
+                fila.push(tot, pct);
+                filasExport.push(fila);
+            });
+            if (vy) {
+                html += '<tr class="comb-total"><td>Total</td>';
+                const ft = ['Total'];
+                series.forEach(sv => { const n = filas.reduce((a, f) => a + ((matriz[f] && matriz[f][sv]) || 0), 0); html += '<td>' + n + '</td>'; ft.push(n); });
+                html += '<td>' + totalGen + '</td><td>100%</td></tr>';
+                ft.push(totalGen, '100%');
+                filasExport.push(ft);
+            }
+            html += '</tbody></table></div>';
+            document.getElementById('combResultado').innerHTML = html;
+            combUltimo = { header, filas: filasExport, nombre: vx.label + (vy ? ' x ' + vy.label : '') };
+
+            const stacked = tipo === 'apilado';
+            const datasets = vy
+                ? series.map((sv, i) => ({ label: sv, data: filas.map(f => (matriz[f] && matriz[f][sv]) || 0), backgroundColor: chartColors[i % chartColors.length], borderRadius: 4 }))
+                : [{ label: 'Jóvenes', data: filas.map(f => conteoX[f]), backgroundColor: '#6366f1', borderRadius: 6 }];
+            if (chartCombinado) chartCombinado.destroy();
+            chartCombinado = new Chart(document.getElementById('chartCombinado'), {
+                type: 'bar',
+                data: { labels: filas, datasets },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    indexAxis: tipo === 'horizontal' ? 'y' : 'x',
+                    plugins: {
+                        legend: { display: !!vy, position: 'bottom', labels: { boxWidth: 10, font: { size: 11 } } },
+                        datalabels: { display: ctx => ctx.dataset.data[ctx.dataIndex] > 0, anchor: stacked ? 'center' : 'end', align: stacked ? 'center' : 'end', color: stacked ? '#fff' : '#1d1d1f', font: { weight: 'bold', size: 10 } }
+                    },
+                    scales: { x: { stacked, grid: { display: false } }, y: { stacked, beginAtZero: true, grace: stacked ? 0 : '12%', grid: { color: '#eef0f3' } } }
+                }
+            });
+        }
+
+        function exportarCombinado() {
+            if (!combUltimo) { alert('No hay datos para exportar.'); return; }
+            const ws = XLSX.utils.aoa_to_sheet([combUltimo.header, ...combUltimo.filas]);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, 'Combinado');
+            XLSX.writeFile(wb, 'combinado_' + new Date().toISOString().split('T')[0] + '.xlsx');
+        }
+
         function actualizarDashboard() {
             const todos = jovenesVigentes;
             const vigentes = todos.filter(j => j.situacionEUE === 'Vigente').length;
@@ -3984,28 +4761,23 @@
             if (chartSanciones) chartSanciones.destroy();
             chartSanciones = new Chart(document.getElementById('chartSanciones'), { type: 'bar', data: { labels: Object.keys(cats), datasets: [{ label: 'Jóvenes', data: Object.values(cats), backgroundColor: Object.keys(cats).map(k => catColors[k] || '#86868b'), borderRadius: 8 }] }, options: { responsive: true, maintainAspectRatio: true, plugins: { legend: { display: false }, datalabels: { anchor: 'end', align: 'top', offset: 6, color: '#1d1d1f', font: { weight: 'bold', size: 14 }, formatter: (value, ctx) => { const total = ctx.dataset.data.reduce((a,b) => a+b, 0); const pct = total > 0 ? ((value/total)*100).toFixed(1) : 0; return value > 0 ? value + ' (' + pct + '%)' : ''; } } }, scales: { y: { beginAtZero: true, grid: { color: '#e8e8ec' } } } } });
             
-            const delitos = {}; activos.forEach(j => { if (j.tipoDelito1) delitos[j.tipoDelito1] = (delitos[j.tipoDelito1] || 0) + 1; });
+            const soloVigRes = todos.filter(j => j.situacionEUE === 'Vigente');
+            const delitos = {}; soloVigRes.forEach(j => { if (j.tipoDelito1) delitos[j.tipoDelito1] = (delitos[j.tipoDelito1] || 0) + 1; });
             const totalDelitos = Object.values(delitos).reduce((a,b) => a+b, 0);
             if (chartDelitos) chartDelitos.destroy();
             chartDelitos = new Chart(document.getElementById('chartDelitos'), { type: 'doughnut', data: { labels: Object.keys(delitos), datasets: [{ data: Object.values(delitos), backgroundColor: chartColors, borderWidth: 0 }] }, options: { responsive: true, maintainAspectRatio: true, plugins: { legend: { position: 'right', labels: { boxWidth: 12, font: { size: 11 } } }, datalabels: { color: 'white', font: { weight: 'bold', size: 12 }, formatter: (value) => { const pct = totalDelitos > 0 ? ((value/totalDelitos)*100).toFixed(1) : 0; return value > 0 ? `${value} (${pct}%)` : ''; } } }, cutout: '60%' } });
             
-            const familias = {}; activos.forEach(j => { if (j.tipoFamilia) familias[j.tipoFamilia] = (familias[j.tipoFamilia] || 0) + 1; });
+            const familias = {}; soloVigRes.forEach(j => { if (j.tipoFamilia) familias[j.tipoFamilia] = (familias[j.tipoFamilia] || 0) + 1; });
             const totalFamilias = Object.values(familias).reduce((a,b) => a+b, 0);
             if (chartFamilia) chartFamilia.destroy();
             chartFamilia = new Chart(document.getElementById('chartFamilia'), { type: 'bar', data: { labels: Object.keys(familias), datasets: [{ data: Object.values(familias), backgroundColor: chartColors, borderRadius: 8 }] }, options: { responsive: true, maintainAspectRatio: true, plugins: { legend: { display: false }, datalabels: { anchor: 'end', align: 'top', offset: 6, color: '#1d1d1f', font: { weight: 'bold', size: 13 }, formatter: (value) => { const pct = totalFamilias > 0 ? ((value/totalFamilias)*100).toFixed(1) : 0; return value > 0 ? value + ' (' + pct + '%)' : ''; } } }, scales: { y: { beginAtZero: true } } } });
             
-            const rangos = {}; activos.forEach(j => { if (j.rangoEtario) rangos[j.rangoEtario] = (rangos[j.rangoEtario] || 0) + 1; });
+            const rangos = {}; soloVigRes.forEach(j => { if (j.rangoEtario) rangos[j.rangoEtario] = (rangos[j.rangoEtario] || 0) + 1; });
             const totalRangos = Object.values(rangos).reduce((a,b) => a+b, 0);
             if (chartRangoEtario) chartRangoEtario.destroy();
             chartRangoEtario = new Chart(document.getElementById('chartRangoEtario'), { type: 'bar', data: { labels: Object.keys(rangos), datasets: [{ data: Object.values(rangos), backgroundColor: '#4facfe', borderRadius: 8 }] }, options: { responsive: true, maintainAspectRatio: true, plugins: { legend: { display: false }, datalabels: { anchor: 'end', align: 'top', offset: 6, color: '#1d1d1f', font: { weight: 'bold', size: 13 }, formatter: (value) => { const pct = totalRangos > 0 ? ((value/totalRangos)*100).toFixed(1) : 0; return value > 0 ? `${value}\n(${pct}%)` : ''; } } } } });
             
-            const tipicidad = {};
-            activos.forEach(j => { if (j.rangoEtario && j.tipoDelito1) { if (!tipicidad[j.rangoEtario]) tipicidad[j.rangoEtario] = {}; tipicidad[j.rangoEtario][j.tipoDelito1] = (tipicidad[j.rangoEtario][j.tipoDelito1] || 0) + 1; } });
-            const rangosUnicos = Object.keys(tipicidad).sort();
-            const delitosUnicos = [...new Set(activos.map(j => j.tipoDelito1).filter(d => d))];
-            const datasets = delitosUnicos.map((d, i) => ({ label: d, data: rangosUnicos.map(r => tipicidad[r]?.[d] || 0), backgroundColor: chartColors[i % chartColors.length], borderRadius: 6 }));
-            if (chartTipicidad) chartTipicidad.destroy();
-            chartTipicidad = new Chart(document.getElementById('chartTipicidad'), { type: 'bar', data: { labels: rangosUnicos, datasets }, options: { responsive: true, maintainAspectRatio: true, plugins: { datalabels: { anchor: 'end', align: 'top', offset: 2, color: '#1d1d1f', font: { weight: 'bold', size: 10 }, formatter: (value) => value > 0 ? value : '' } }, scales: { x: { stacked: false }, y: { stacked: false, beginAtZero: true } } } });
+            try { renderPerfilDashboard(soloVigRes); } catch(err) { console.error('Error en perfil:', err); }
         }
 
         // ==================== EXPORTAR EXCEL COMPLETO ====================
