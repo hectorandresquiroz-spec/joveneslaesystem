@@ -1064,6 +1064,26 @@
         .h-ico{width:30px;height:30px;border-radius:9px;background:linear-gradient(135deg,#6366f1,#8b5cf6);display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;}
         .chart-box h3 .h-ico i{color:#fff;font-size:13px;}
         .chart-box canvas.tall{max-height:260px !important;}
+        .ley-acad{display:flex;gap:16px;flex-wrap:wrap;justify-content:center;font-size:11.5px;color:#4b5563;margin-top:10px;}
+        .ley-acad i{display:inline-block;width:12px;height:12px;border-radius:4px;vertical-align:-2px;margin-right:5px;}
+        .ley-acad .sol{background:#3b82f6;} .ley-acad .cla{background:rgba(59,130,246,.3);border:1.5px solid #3b82f6;}
+        .chart-desc{font-size:12px;color:#6b7280;margin:-6px 0 12px;line-height:1.4;}
+        .mini-kpi em{font-style:normal;color:#6b7280;}
+        .btn-detalle{margin-left:auto;background:#eef2ff;color:#4f46e5;border:none;border-radius:8px;padding:5px 11px;font-size:12px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;}
+        .btn-detalle:hover{background:#e0e7ff;} .btn-detalle:active{transform:scale(.97);}
+        .det-box{max-width:1100px;height:86vh;display:flex;flex-direction:column;}
+        .det-filtros{padding:12px 22px;border-bottom:1px solid var(--apple-border);display:flex;gap:12px;flex-wrap:wrap;align-items:center;justify-content:space-between;}
+        .det-chips{display:flex;gap:6px;flex-wrap:wrap;}
+        .det-chip{border:1px solid #e3e6ee;background:#fff;border-radius:999px;padding:5px 12px;font-size:12.5px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;color:#374151;}
+        .det-chip i{width:9px;height:9px;border-radius:50%;background:var(--c,#6366f1);display:inline-block;}
+        .det-chip b{background:#f1f3f9;border-radius:999px;padding:0 7px;font-size:11.5px;}
+        .det-chip.on{background:#1d1d1f;color:#fff;border-color:#1d1d1f;} .det-chip.on b{background:rgba(255,255,255,.2);color:#fff;}
+        .det-bus{display:flex;gap:8px;flex-wrap:wrap;} .det-bus input,.det-bus select{padding:7px 10px;border:1px solid var(--apple-border);border-radius:10px;font-size:13px;}
+        .det-count{font-size:12px;color:var(--apple-gray);margin-bottom:8px;}
+        .det-box .quick-body{flex:1;overflow:auto;}
+        .det-tabla thead th{background:#f1f3f9 !important;color:#44505c !important;position:sticky;top:0;}
+        .chart-note{font-size:12px;color:#888;margin-top:8px;text-align:center;}
+        .chart-note.vacio{padding:40px 10px;font-size:13px;background:#f7f8fb;border-radius:12px;border:1px dashed #d8dce6;}
         .mini-kpi{font-size:13px;color:#555;margin:-4px 0 12px;display:flex;align-items:baseline;gap:5px;flex-wrap:wrap;}
         .mini-kpi b{font-size:22px;color:#1d1d1f;} .mini-kpi span{background:#eef2ff;color:#4f46e5;border-radius:8px;padding:1px 8px;font-weight:600;font-size:12px;}
         .map-wrap{display:grid;grid-template-columns:2fr 1fr;gap:18px;}
@@ -1183,6 +1203,29 @@
         </div>
     </div>
 
+    <!-- Modal detalle de jóvenes por perfil -->
+    <div class="quick-modal" id="detallePerfilModal" onclick="if(event.target===this) cerrarDetallePerfil()">
+        <div class="quick-box det-box">
+            <div class="quick-head">
+                <h3 id="detPerfilTitulo"></h3>
+                <div class="quick-tools">
+                    <button class="btn-excel" onclick="exportarDetallePerfil()" style="padding:6px 14px;font-size:13px;"><i class="fas fa-file-excel"></i> Excel</button>
+                    <button class="quick-close" onclick="cerrarDetallePerfil()"><i class="fas fa-times"></i></button>
+                </div>
+            </div>
+            <div class="det-filtros">
+                <div class="det-chips" id="detPerfilChips"></div>
+                <div class="det-bus">
+                    <select id="detPerfilEstudia" onchange="renderDetallePerfil()" style="display:none;">
+                        <option value="">Estudia y no estudia</option><option value="si">Solo estudian actualmente</option><option value="no">Solo no estudian</option>
+                    </select>
+                    <input type="text" id="detPerfilBuscar" placeholder="Buscar por nombre o RUT" oninput="renderDetallePerfil()">
+                </div>
+            </div>
+            <div class="quick-body" id="detPerfilCuerpo"></div>
+        </div>
+    </div>
+
     <!-- Modal combinar variables -->
     <div class="quick-modal" id="combinarModal" onclick="if(event.target===this) cerrarCombinar()">
         <div class="quick-box comb-box">
@@ -1289,17 +1332,18 @@
                             <canvas id="chartRangoEtario"></canvas>
                         </div>
                         <div class="chart-box dash-third">
-                            <h3><span class="h-ico"><i class="fas fa-graduation-cap"></i></span> Situación académica</h3>
+                            <h3><span class="h-ico"><i class="fas fa-graduation-cap"></i></span> Situación académica <button class="btn-detalle" onclick="abrirDetallePerfil('academica')"><i class="fas fa-list-ul"></i> Ver detalle</button></h3>
                             <div class="mini-kpi" id="kpiEstudia"></div>
-                            <canvas id="chartAcademica" class="tall"></canvas>
+                            <p class="chart-desc">Último nivel educacional alcanzado por cada joven, separado entre quienes <b>estudian actualmente</b> y quienes <b>no estudian</b>.</p>
+                            <canvas id="chartAcademica"></canvas>
                         </div>
                         <div class="chart-box dash-third">
-                            <h3><span class="h-ico"><i class="fas fa-briefcase"></i></span> Situación laboral</h3>
+                            <h3><span class="h-ico"><i class="fas fa-briefcase"></i></span> Situación laboral <button class="btn-detalle" onclick="abrirDetallePerfil('laboral')"><i class="fas fa-list-ul"></i> Ver detalle</button></h3>
                             <div class="mini-kpi" id="kpiTrabaja"></div>
                             <canvas id="chartLaboral" class="tall"></canvas>
                         </div>
                         <div class="chart-box dash-third">
-                            <h3><span class="h-ico"><i class="fas fa-users"></i></span> Pertenencia étnica</h3>
+                            <h3><span class="h-ico"><i class="fas fa-users"></i></span> Pertenencia étnica <button class="btn-detalle" onclick="abrirDetallePerfil('etnia')"><i class="fas fa-list-ul"></i> Ver detalle</button></h3>
                             <div class="mini-kpi" id="kpiEtnia"></div>
                             <canvas id="chartEtnia" class="tall"></canvas>
                         </div>
@@ -4444,29 +4488,98 @@
             return Object.entries(m).sort((a, b) => b[1] - a[1]);
         }
 
-        function crearGraficoPerfil(id, tipo, pares, opciones) {
+        function estadoGrafico(id, hayDatos, nota) {
+            const cv = document.getElementById(id);
+            if (!cv) return;
+            let n = document.getElementById(id + '_nota');
+            if (!n) { n = document.createElement('div'); n.id = id + '_nota'; cv.insertAdjacentElement('afterend', n); }
+            cv.style.display = hayDatos ? '' : 'none';
+            const box = cv.closest('.chart-box');
+            if (box) box.style.display = hayDatos ? '' : 'none';
+            n.className = 'chart-note' + (hayDatos ? '' : ' vacio');
+            n.style.display = (hayDatos && !nota) ? 'none' : 'block';
+            n.textContent = hayDatos ? (nota || '') : 'Sin datos registrados en jóvenes vigentes';
+        }
+
+        function crearGraficoPerfil(id, tipo, paresTodos, opciones) {
             const el = document.getElementById(id);
             if (!el) return;
-            if (chartsPerfil[id]) chartsPerfil[id].destroy();
+            if (chartsPerfil[id]) { chartsPerfil[id].destroy(); delete chartsPerfil[id]; }
+            const pares = paresTodos.filter(x => x[0] !== 'Sin dato');
+            const sinDato = paresTodos.filter(x => x[0] === 'Sin dato').reduce((a, x) => a + x[1], 0);
+            if (!pares.length) { estadoGrafico(id, false); return; }
+            estadoGrafico(id, true, sinDato ? sinDato + ' joven(es) sin dato registrado' : '');
             const labels = pares.map(x => x[0]), values = pares.map(x => x[1]);
             const total = values.reduce((a, b) => a + b, 0);
-            const fmtLabel = v => v > 0 ? v + ' (' + (total ? ((v / total) * 100).toFixed(0) : 0) + '%)' : '';
-            const base = {
-                responsive: true, maintainAspectRatio: true,
-                plugins: { legend: { display: tipo === 'doughnut', position: 'bottom', labels: { boxWidth: 10, font: { size: 11 } } } }
-            };
             let cfg;
             if (tipo === 'doughnut') {
-                base.cutout = '62%';
-                base.plugins.datalabels = { color: '#fff', font: { weight: 'bold', size: 11 }, formatter: fmtLabel };
-                cfg = { type: 'doughnut', data: { labels, datasets: [{ data: values, backgroundColor: chartColors, borderWidth: 2, borderColor: '#fff' }] }, options: base };
+                cfg = {
+                    type: 'doughnut',
+                    data: { labels, datasets: [{ data: values, backgroundColor: chartColors, borderWidth: 0, borderRadius: 5, spacing: 2, hoverOffset: 8 }] },
+                    plugins: [centroTotal],
+                    options: {
+                        responsive: true, maintainAspectRatio: true, aspectRatio: 1.05, cutout: '66%',
+                        animation: { animateRotate: true, duration: 800, easing: 'easeOutQuart' }, layout: { padding: 6 },
+                        plugins: {
+                            legend: { position: 'bottom', labels: { usePointStyle: true, pointStyle: 'circle', boxWidth: 8, padding: 12, color: '#4b5563', font: { size: 11, weight: '500' } } },
+                            tooltip: { ...TOOLTIP_MODERNO, callbacks: { label: (c) => c.parsed + ' joven(es) · ' + (total ? ((c.parsed / total) * 100).toFixed(1) : 0) + '%' } },
+                            datalabels: { color: '#fff', font: { weight: '700', size: 12 }, formatter: (v) => (total && v / total >= 0.07) ? Math.round((v / total) * 100) + '%' : '' }
+                        }
+                    }
+                };
             } else {
-                base.indexAxis = 'y';
-                base.plugins.datalabels = { anchor: 'end', align: 'end', color: '#1d1d1f', font: { weight: 'bold', size: 11 }, formatter: fmtLabel };
-                base.scales = { x: { beginAtZero: true, grace: '25%', grid: { color: '#eef0f3' } }, y: { grid: { display: false } } };
-                cfg = { type: 'bar', data: { labels, datasets: [{ data: values, backgroundColor: '#6366f1', borderRadius: 6, barThickness: 16 }] }, options: base };
+                cfg = { type: 'bar', data: { labels, datasets: [{ data: values, ...estiloBarra('#6366f1', true) }] }, options: opcionesBarras(true) };
             }
             chartsPerfil[id] = new Chart(el, cfg);
+        }
+
+        // Situación académica: nivel educacional, separado entre quienes estudian actualmente y quienes no
+        function crearGraficoAcademico(lista) {
+            const id = 'chartAcademica';
+            const el = document.getElementById(id);
+            if (!el) return;
+            if (chartsPerfil[id]) { chartsPerfil[id].destroy(); delete chartsPerfil[id]; }
+            const ORDEN = ['Básica incompleta', 'Básica completa', 'Media incompleta', 'Media completa', 'Técnica incompleta', 'Técnica completa', 'Universitaria incompleta', 'Universitaria completa', 'Deserción escolar'];
+            const conteo = {}; let sinDato = 0;
+            lista.forEach(j => {
+                const n = String(j.nivelEducacional || '').trim();
+                if (!n) { sinDato++; return; }
+                (conteo[n] = conteo[n] || { si: 0, no: 0 })[j.estudiaActualmente === 'Sí' ? 'si' : 'no']++;
+            });
+            const niveles = Object.keys(conteo).sort((a, b) => (ORDEN.indexOf(a) + 1 || 99) - (ORDEN.indexOf(b) + 1 || 99));
+            if (!niveles.length) { estadoGrafico(id, false); return; }
+            estadoGrafico(id, true, sinDato ? sinDato + ' joven(es) sin nivel educacional registrado' : '');
+            const COLOR_NIVEL = { 'Básica incompleta': '#ef4444', 'Básica completa': '#f97316', 'Media incompleta': '#f59e0b', 'Media completa': '#22c55e', 'Técnica incompleta': '#06b6d4', 'Técnica completa': '#3b82f6', 'Universitaria incompleta': '#8b5cf6', 'Universitaria completa': '#ec4899', 'Deserción escolar': '#475569' };
+            const colores = niveles.map(n => COLOR_NIVEL[n] || '#94a3b8');
+            const ds = (label, key, solido) => ({
+                label, data: niveles.map(n => conteo[n][key]),
+                backgroundColor: solido ? colores : colores.map(c => hexRgba(c, 0.3)),
+                borderColor: colores, borderWidth: solido ? 0 : 1.5, borderRadius: 6, borderSkipped: false, maxBarThickness: 22,
+                datalabels: { color: solido ? '#fff' : '#374151' }
+            });
+            let ley = document.getElementById('leyendaAcademica');
+            if (!ley) { ley = document.createElement('div'); ley.id = 'leyendaAcademica'; ley.className = 'ley-acad'; el.insertAdjacentElement('afterend', ley); }
+            ley.innerHTML = '<span><i class="sol"></i> Color intenso: estudia actualmente</span><span><i class="cla"></i> Color claro: no estudia</span>';
+            chartsPerfil[id] = new Chart(el, {
+                type: 'bar',
+                data: { labels: niveles, datasets: [ds('Estudia actualmente', 'si', true), ds('No estudia', 'no', false)] },
+                options: {
+                    responsive: true, maintainAspectRatio: true, aspectRatio: niveles.length > 6 ? 0.95 : 1.4, indexAxis: 'y',
+                    animation: { duration: 650, easing: 'easeOutQuart' }, layout: { padding: { right: 6 } },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: { ...TOOLTIP_MODERNO, displayColors: false, callbacks: {
+                            label: (c) => c.dataset.label + ': ' + c.parsed.x + ' joven(es)',
+                            footer: (items) => 'Total en este nivel: ' + (conteo[items[0].label].si + conteo[items[0].label].no)
+                        } },
+                        datalabels: { font: { weight: '700', size: 11 }, formatter: (v) => v > 0 ? v : '', display: (ctx) => ctx.dataset.data[ctx.dataIndex] > 0 }
+                    },
+                    scales: {
+                        x: { stacked: true, beginAtZero: true, border: { display: false }, grid: { color: '#eef0f5' }, ticks: { color: '#9ca3af', precision: 0, maxTicksLimit: 6 } },
+                        y: { stacked: true, grid: { display: false }, border: { display: false }, ticks: { color: '#374151', font: { size: 11, weight: '500' } } }
+                    }
+                }
+            });
         }
 
         function ajustarMapaComunas() {
@@ -4534,17 +4647,98 @@
             geocodificarPendientes(sinUbicar);
         }
 
-        function renderPerfilDashboard(activos) {
+        // ----- Detalle de jóvenes (académica, laboral, étnica) -----
+        let universoPerfil = [], detallePerfilTipo = null, detallePerfilGrupo = '', detallePerfilFilas = [];
+        const NIVELES_ORDEN = ['Básica incompleta', 'Básica completa', 'Media incompleta', 'Media completa', 'Técnica incompleta', 'Técnica completa', 'Universitaria incompleta', 'Universitaria completa', 'Deserción escolar'];
+        const DETALLE_CFG = {
+            academica: {
+                titulo: 'Situación académica · detalle de jóvenes', icono: 'fa-graduation-cap',
+                grupo: j => j.nivelEducacional, orden: NIVELES_ORDEN,
+                cols: [['Nivel educacional', j => j.nivelEducacional], ['¿Estudia actualmente?', j => j.estudiaActualmente === 'Sí' ? 'Sí' : 'No'], ['Establecimiento', j => j.nombreInstitucion], ['Curso / nivel', j => j.cursoNivel], ['Comuna', j => j.comuna]]
+            },
+            laboral: {
+                titulo: 'Situación laboral · detalle de jóvenes', icono: 'fa-briefcase',
+                grupo: j => j.situacionLaboral, orden: ['Trabajando', 'Estudiante que trabaja', 'Desempleado', 'Estudiante (no trabaja)', 'Pensionado'],
+                cols: [['Situación laboral', j => j.situacionLaboral], ['Ocupación', j => j.ocupacion], ['Empleador', j => j.empleador], ['Tipo de contrato', j => j.tipoContrato], ['Comuna', j => j.comuna]]
+            },
+            etnia: {
+                titulo: 'Pertenencia étnica · detalle de jóvenes', icono: 'fa-users',
+                grupo: j => j.pertenenciaEtnica, orden: ['Mapuche', 'Aymara', 'Rapa Nui', 'Ninguna'],
+                cols: [['Pertenencia étnica', j => j.pertenenciaEtnica], ['Edad', j => calcularEdadActual(j.fechaNacimiento) || j.edad], ['Comuna', j => j.comuna], ['Tipo de joven', j => j.tipoJoven]]
+            }
+        };
+        const COLOR_GRUPO = ['#6366f1', '#22d3ee', '#f59e0b', '#10b981', '#ef4444', '#8b5cf6', '#ec4899', '#14b8a6', '#3b82f6'];
+
+        function abrirDetallePerfil(tipo) {
+            const cfg = DETALLE_CFG[tipo];
+            if (!cfg) return;
+            detallePerfilTipo = tipo; detallePerfilGrupo = '';
+            document.getElementById('detPerfilTitulo').innerHTML = '<i class="fas ' + cfg.icono + '" style="color:#6366f1"></i> ' + cfg.titulo;
+            document.getElementById('detPerfilBuscar').value = '';
+            const sel = document.getElementById('detPerfilEstudia');
+            sel.value = ''; sel.style.display = tipo === 'academica' ? '' : 'none';
+            document.getElementById('detallePerfilModal').classList.add('show');
+            renderDetallePerfil();
+        }
+        function cerrarDetallePerfil() { document.getElementById('detallePerfilModal').classList.remove('show'); }
+        function elegirGrupoDetalle(g) { detallePerfilGrupo = g; renderDetallePerfil(); }
+        function verJovenDesdeDetalle(id) { cerrarDetallePerfil(); toggleView('vigentes'); selectJoven(id); }
+
+        function renderDetallePerfil() {
+            const cfg = DETALLE_CFG[detallePerfilTipo];
+            if (!cfg) return;
+            const valG = j => { const v = cfg.grupo(j); return (v === undefined || v === null || String(v).trim() === '') ? 'Sin dato' : String(v).trim(); };
+            const q = normTxt(document.getElementById('detPerfilBuscar').value);
+            const est = document.getElementById('detPerfilEstudia').value;
+            const base = universoPerfil.filter(j => {
+                if (detallePerfilTipo === 'academica' && est && (est === 'si') !== (j.estudiaActualmente === 'Sí')) return false;
+                if (q && !normTxt((j.nombre || '') + ' ' + (j.rut || '')).includes(q)) return false;
+                return true;
+            });
+            const conteo = {};
+            base.forEach(j => { const g = valG(j); conteo[g] = (conteo[g] || 0) + 1; });
+            const grupos = Object.keys(conteo).sort((a, b) => (cfg.orden.indexOf(a) + 1 || 99) - (cfg.orden.indexOf(b) + 1 || 99));
+            if (detallePerfilGrupo && !conteo[detallePerfilGrupo]) detallePerfilGrupo = '';
+            document.getElementById('detPerfilChips').innerHTML =
+                '<button class="det-chip' + (detallePerfilGrupo === '' ? ' on' : '') + '" onclick="elegirGrupoDetalle(\'\')">Todos <b>' + base.length + '</b></button>' +
+                grupos.map((g, i) => '<button class="det-chip' + (detallePerfilGrupo === g ? ' on' : '') + '" style="--c:' + COLOR_GRUPO[i % COLOR_GRUPO.length] + '" data-g="' + escHtml(g) + '" onclick="elegirGrupoDetalle(this.dataset.g)"><i></i>' + escHtml(g) + ' <b>' + conteo[g] + '</b></button>').join('');
+
+            const lista = base.filter(j => !detallePerfilGrupo || valG(j) === detallePerfilGrupo)
+                .sort((a, b) => (cfg.orden.indexOf(valG(a)) + 1 || 99) - (cfg.orden.indexOf(valG(b)) + 1 || 99) || String(a.nombre || '').localeCompare(String(b.nombre || ''), 'es'));
+            detallePerfilFilas = lista.map(j => [j.nombre || '', j.rut || '', ...cfg.cols.map(c => { const v = c[1](j); return (v === undefined || v === null || v === '') ? '—' : v; })]);
+            const head = '<tr><th>Nombre</th><th>RUT</th>' + cfg.cols.map(c => '<th>' + c[0] + '</th>').join('') + '</tr>';
+            const rows = lista.map((j, i) => '<tr onclick="verJovenDesdeDetalle(\'' + escHtml(j.id) + '\')"><td><b>' + escHtml(j.nombre) + '</b></td><td>' + escHtml(j.rut || '—') + '</td>' +
+                detallePerfilFilas[i].slice(2).map(v => '<td>' + escHtml(v) + '</td>').join('') + '</tr>').join('');
+            document.getElementById('detPerfilCuerpo').innerHTML = lista.length
+                ? '<p class="det-count">' + lista.length + ' joven(es) · haga clic en una fila para abrir su ficha</p><table class="quick-table det-tabla"><thead>' + head + '</thead><tbody>' + rows + '</tbody></table>'
+                : '<p class="comb-vacio">No hay jóvenes con ese criterio.</p>';
+        }
+
+        function exportarDetallePerfil() {
+            const cfg = DETALLE_CFG[detallePerfilTipo];
+            if (!cfg || !detallePerfilFilas.length) { alert('No hay datos para exportar.'); return; }
+            const ws = XLSX.utils.aoa_to_sheet([['Nombre', 'RUT', ...cfg.cols.map(c => c[0])], ...detallePerfilFilas]);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, 'Detalle');
+            XLSX.writeFile(wb, 'detalle_' + detallePerfilTipo + '_' + new Date().toISOString().split('T')[0] + '.xlsx');
+        }
+
+                function renderPerfilDashboard(activos) {
+            universoPerfil = activos;
             const tot = activos.length;
             const u = document.getElementById('dashUniverso');
             if (u) u.textContent = tot + ' jóvenes vigentes';
             const pct = (n) => tot ? Math.round((n / tot) * 100) + '%' : '0%';
 
             renderMapaComunas(activos);
+            setTimeout(() => {
+                const ocultos = [...document.querySelectorAll('.dash-grid .chart-box')].filter(b => b.style.display === 'none').map(b => b.querySelector('h3').textContent.replace(/\s+/g, ' ').trim());
+                if (u && ocultos.length) u.textContent += ' · Sin datos y ocultos: ' + ocultos.join(', ');
+            }, 0);
 
             const estudian = activos.filter(j => j.estudiaActualmente === 'Sí').length;
-            document.getElementById('kpiEstudia').innerHTML = `<b>${estudian}</b> de ${tot} estudian actualmente <span>${pct(estudian)}</span>`;
-            crearGraficoPerfil('chartAcademica', 'bar', contarPor(activos, j => j.nivelEducacional));
+            document.getElementById('kpiEstudia').innerHTML = `<b>${estudian}</b> de ${tot} estudian actualmente <span>${pct(estudian)}</span> <em>· ${tot - estudian} no estudian</em>`;
+            crearGraficoAcademico(activos);
 
             const trabajan = activos.filter(j => j.situacionLaboral === 'Trabajando' || j.situacionLaboral === 'Estudiante que trabaja').length;
             document.getElementById('kpiTrabaja').innerHTML = `<b>${trabajan}</b> de ${tot} trabajan <span>${pct(trabajan)}</span>`;
@@ -4553,6 +4747,10 @@
             const conEtnia = activos.filter(j => j.pertenenciaEtnica && j.pertenenciaEtnica !== 'Ninguna').length;
             document.getElementById('kpiEtnia').innerHTML = `<b>${conEtnia}</b> de ${tot} pertenecen a un pueblo originario <span>${pct(conEtnia)}</span>`;
             crearGraficoPerfil('chartEtnia', 'doughnut', contarPor(activos, j => j.pertenenciaEtnica));
+
+            [['chartSanciones', chartSanciones], ['chartDelitos', chartDelitos], ['chartFamilia', chartFamilia], ['chartRangoEtario', chartRangoEtario]].forEach(([id, ch]) => {
+                estadoGrafico(id, !!(ch && ch.data && ch.data.datasets && ch.data.datasets.some(d => d.data.some(v => v > 0))));
+            });
         }
 
         // ----- Combinador de variables -----
@@ -4739,6 +4937,81 @@
             XLSX.writeFile(wb, 'combinado_' + new Date().toISOString().split('T')[0] + '.xlsx');
         }
 
+        // ========== ESTILO MODERNO DE GRÁFICOS ==========
+        function hexRgba(hex, a) {
+            const h = hex.replace('#', '');
+            return 'rgba(' + parseInt(h.substr(0, 2), 16) + ',' + parseInt(h.substr(2, 2), 16) + ',' + parseInt(h.substr(4, 2), 16) + ',' + a + ')';
+        }
+        // Relleno con degradado; recibe un color fijo o una función (etiqueta) => color
+        function rellenoDegradado(color, horizontal) {
+            return (ctx) => {
+                const ch = ctx.chart, area = ch.chartArea;
+                const base = typeof color === 'function' ? color(ch.data.labels[ctx.dataIndex]) : color;
+                if (!area) return base;
+                const g = horizontal ? ch.ctx.createLinearGradient(area.left, 0, area.right, 0) : ch.ctx.createLinearGradient(0, area.bottom, 0, area.top);
+                g.addColorStop(0, hexRgba(base, 0.55));
+                g.addColorStop(1, base);
+                return g;
+            };
+        }
+        const TOOLTIP_MODERNO = { backgroundColor: '#111827', titleColor: '#fff', bodyColor: '#e5e7eb', padding: 10, cornerRadius: 10, displayColors: false, titleFont: { weight: '600' } };
+
+        function opcionesBarras(horizontal) {
+            const eje = horizontal ? 'x' : 'y';
+            const dl = {
+                anchor: 'end', align: horizontal ? 'right' : 'top', offset: 4, clamp: true,
+                color: '#374151', font: { weight: '600', size: 12 },
+                formatter: (v, ctx) => {
+                    const t = ctx.dataset.data.reduce((a, b) => a + b, 0);
+                    return v > 0 ? v + '  ·  ' + (t ? Math.round((v / t) * 100) : 0) + '%' : '';
+                }
+            };
+            return {
+                responsive: true, maintainAspectRatio: true, aspectRatio: horizontal ? 1.7 : 1.6,
+                indexAxis: horizontal ? 'y' : 'x',
+                layout: { padding: { top: horizontal ? 4 : 24, right: horizontal ? 8 : 4 } },
+                animation: { duration: 650, easing: 'easeOutQuart' },
+                plugins: {
+                    legend: { display: false },
+                    tooltip: { ...TOOLTIP_MODERNO, callbacks: { label: (c) => {
+                        const t = c.dataset.data.reduce((a, b) => a + b, 0);
+                        const v = c.parsed[eje];
+                        return v + ' joven(es) · ' + (t ? ((v / t) * 100).toFixed(1) : 0) + '%';
+                    } } },
+                    datalabels: dl
+                },
+                scales: horizontal ? {
+                    x: { display: false, beginAtZero: true, grace: '28%' },
+                    y: { grid: { display: false }, border: { display: false }, ticks: { color: '#374151', font: { size: 12, weight: '500' } } }
+                } : {
+                    x: { grid: { display: false }, border: { display: false }, ticks: { color: '#4b5563', font: { size: 11, weight: '500' }, maxRotation: 0, autoSkip: false } },
+                    y: { beginAtZero: true, grace: '12%', border: { display: false }, grid: { color: '#eef0f5' }, ticks: { color: '#9ca3af', precision: 0, maxTicksLimit: 5 } }
+                }
+            };
+        }
+        const estiloBarra = (color, horizontal) => ({ backgroundColor: rellenoDegradado(color, horizontal), borderRadius: 10, borderSkipped: false, maxBarThickness: horizontal ? 22 : 46 });
+
+        // Total en el centro de las donas
+        const centroTotal = {
+            id: 'centroTotal',
+            afterDraw(chart) {
+                if (chart.config.type !== 'doughnut') return;
+                const meta = chart.getDatasetMeta(0);
+                if (!meta.data.length) return;
+                const total = chart.data.datasets[0].data.reduce((a, b) => a + b, 0);
+                const { x, y } = meta.data[0];
+                const c = chart.ctx;
+                c.save(); c.textAlign = 'center'; c.textBaseline = 'middle';
+                c.fillStyle = '#111827'; c.font = '700 30px "Inter", system-ui, sans-serif';
+                c.fillText(String(total), x, y - 8);
+                c.fillStyle = '#9ca3af'; c.font = '500 12px "Inter", system-ui, sans-serif';
+                c.fillText('jóvenes', x, y + 16);
+                c.restore();
+            }
+        };
+        const ORDEN_RANGOS = ['14 a 15 años', '16 a 17 años', '18 a 21 años', '22 a 25 años', 'Mayor de 25 años'];
+        const COLORES_SANCION = { 'Menor a 1 año': '#10b981', '≥ 1 año': '#f59e0b', '≥ 2 años': '#f97316', '≥ 3 años': '#ef4444', 'Sin datos': '#94a3b8' };
+
         function actualizarDashboard() {
             const todos = jovenesVigentes;
             const vigentes = todos.filter(j => j.situacionEUE === 'Vigente').length;
@@ -4749,7 +5022,7 @@
             document.getElementById('totalEgresados').textContent = egresados;
             
             const activos = todos.filter(j => j.situacionEUE === 'Vigente' || j.situacionEUE === 'Ingreso sin contacto');
-            const conEdad = activos.filter(j => j.fechaNacimiento || j.edad).map(j => parseInt(calcularEdadActual(j.fechaNacimiento) || j.edad));
+            const conEdad = todos.filter(j => j.situacionEUE === 'Vigente' && (j.fechaNacimiento || j.edad)).map(j => parseInt(calcularEdadActual(j.fechaNacimiento) || j.edad));
             document.getElementById('promedioEdad').textContent = conEdad.length ? Math.round(conEdad.reduce((a,b) => a+b, 0) / conEdad.length) : 0;
 
             // Categorías por sanción: SOLO jóvenes con situación "Vigente"
@@ -4759,23 +5032,31 @@
             if (cats['Sin datos'] === 0) delete cats['Sin datos'];
             const catColors = { 'Menor a 1 año': '#28cd41', '≥ 1 año': '#ff9f0a', '≥ 2 años': '#ff3b30', '≥ 3 años': '#0071e3', 'Sin datos': '#86868b' };
             if (chartSanciones) chartSanciones.destroy();
-            chartSanciones = new Chart(document.getElementById('chartSanciones'), { type: 'bar', data: { labels: Object.keys(cats), datasets: [{ label: 'Jóvenes', data: Object.values(cats), backgroundColor: Object.keys(cats).map(k => catColors[k] || '#86868b'), borderRadius: 8 }] }, options: { responsive: true, maintainAspectRatio: true, plugins: { legend: { display: false }, datalabels: { anchor: 'end', align: 'top', offset: 6, color: '#1d1d1f', font: { weight: 'bold', size: 14 }, formatter: (value, ctx) => { const total = ctx.dataset.data.reduce((a,b) => a+b, 0); const pct = total > 0 ? ((value/total)*100).toFixed(1) : 0; return value > 0 ? value + ' (' + pct + '%)' : ''; } } }, scales: { y: { beginAtZero: true, grid: { color: '#e8e8ec' } } } } });
+            chartSanciones = new Chart(document.getElementById('chartSanciones'), { type: 'bar', data: { labels: Object.keys(cats), datasets: [{ label: 'Jóvenes', data: Object.values(cats), ...estiloBarra(k => COLORES_SANCION[k] || '#94a3b8', false) }] }, options: opcionesBarras(false) });
             
             const soloVigRes = todos.filter(j => j.situacionEUE === 'Vigente');
             const delitos = {}; soloVigRes.forEach(j => { if (j.tipoDelito1) delitos[j.tipoDelito1] = (delitos[j.tipoDelito1] || 0) + 1; });
             const totalDelitos = Object.values(delitos).reduce((a,b) => a+b, 0);
             if (chartDelitos) chartDelitos.destroy();
-            chartDelitos = new Chart(document.getElementById('chartDelitos'), { type: 'doughnut', data: { labels: Object.keys(delitos), datasets: [{ data: Object.values(delitos), backgroundColor: chartColors, borderWidth: 0 }] }, options: { responsive: true, maintainAspectRatio: true, plugins: { legend: { position: 'right', labels: { boxWidth: 12, font: { size: 11 } } }, datalabels: { color: 'white', font: { weight: 'bold', size: 12 }, formatter: (value) => { const pct = totalDelitos > 0 ? ((value/totalDelitos)*100).toFixed(1) : 0; return value > 0 ? `${value} (${pct}%)` : ''; } } }, cutout: '60%' } });
+            const delitosOrd = Object.entries(delitos).sort((x, y) => y[1] - x[1]);
+            const envolver = (t, max) => { const out = []; let l = ''; String(t).split(' ').forEach(w => { if ((l + ' ' + w).trim().length > max && l) { out.push(l); l = w; } else l = (l + ' ' + w).trim(); }); if (l) out.push(l); return out; };
+            const optDel = opcionesBarras(true);
+            optDel.aspectRatio = Math.min(2.2, Math.max(0.9, 560 / (delitosOrd.length * 40 + 30)));
+            optDel.scales.y.ticks.autoSkip = false;
+            optDel.scales.y.ticks.font = { size: 11, weight: '500' };
+            optDel.plugins.tooltip.callbacks.title = (items) => delitosOrd[items[0].dataIndex][0];
+            chartDelitos = new Chart(document.getElementById('chartDelitos'), { type: 'bar', data: { labels: delitosOrd.map(x => envolver(x[0], 26)), datasets: [{ data: delitosOrd.map(x => x[1]), ...estiloBarra('#f43f5e', true) }] }, options: optDel });
             
             const familias = {}; soloVigRes.forEach(j => { if (j.tipoFamilia) familias[j.tipoFamilia] = (familias[j.tipoFamilia] || 0) + 1; });
             const totalFamilias = Object.values(familias).reduce((a,b) => a+b, 0);
             if (chartFamilia) chartFamilia.destroy();
-            chartFamilia = new Chart(document.getElementById('chartFamilia'), { type: 'bar', data: { labels: Object.keys(familias), datasets: [{ data: Object.values(familias), backgroundColor: chartColors, borderRadius: 8 }] }, options: { responsive: true, maintainAspectRatio: true, plugins: { legend: { display: false }, datalabels: { anchor: 'end', align: 'top', offset: 6, color: '#1d1d1f', font: { weight: 'bold', size: 13 }, formatter: (value) => { const pct = totalFamilias > 0 ? ((value/totalFamilias)*100).toFixed(1) : 0; return value > 0 ? value + ' (' + pct + '%)' : ''; } } }, scales: { y: { beginAtZero: true } } } });
+            chartFamilia = new Chart(document.getElementById('chartFamilia'), { type: 'bar', data: { labels: Object.keys(familias), datasets: [{ data: Object.values(familias), ...estiloBarra('#14b8a6', true) }] }, options: opcionesBarras(true) });
             
             const rangos = {}; soloVigRes.forEach(j => { if (j.rangoEtario) rangos[j.rangoEtario] = (rangos[j.rangoEtario] || 0) + 1; });
             const totalRangos = Object.values(rangos).reduce((a,b) => a+b, 0);
+            const rangosOrden = Object.keys(rangos).sort((a, b) => (ORDEN_RANGOS.indexOf(a) + 1 || 99) - (ORDEN_RANGOS.indexOf(b) + 1 || 99));
             if (chartRangoEtario) chartRangoEtario.destroy();
-            chartRangoEtario = new Chart(document.getElementById('chartRangoEtario'), { type: 'bar', data: { labels: Object.keys(rangos), datasets: [{ data: Object.values(rangos), backgroundColor: '#4facfe', borderRadius: 8 }] }, options: { responsive: true, maintainAspectRatio: true, plugins: { legend: { display: false }, datalabels: { anchor: 'end', align: 'top', offset: 6, color: '#1d1d1f', font: { weight: 'bold', size: 13 }, formatter: (value) => { const pct = totalRangos > 0 ? ((value/totalRangos)*100).toFixed(1) : 0; return value > 0 ? `${value}\n(${pct}%)` : ''; } } } } });
+            chartRangoEtario = new Chart(document.getElementById('chartRangoEtario'), { type: 'bar', data: { labels: rangosOrden, datasets: [{ data: rangosOrden.map(r => rangos[r]), ...estiloBarra('#6366f1', false) }] }, options: opcionesBarras(false) });
             
             try { renderPerfilDashboard(soloVigRes); } catch(err) { console.error('Error en perfil:', err); }
         }
