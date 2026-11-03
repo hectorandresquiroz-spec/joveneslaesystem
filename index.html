@@ -1354,7 +1354,7 @@
                     <div class="stats-tab-panel" data-tab="alertas">
                     <div style="display:flex; justify-content:flex-end; margin-bottom:14px;">
                         <button onclick="exportarVencimientosPDF()" style="background:linear-gradient(135deg,#ff3b30,#c0392b); color:white; padding:9px 18px; border-radius:20px; border:none; font-weight:600; cursor:pointer; display:flex; align-items:center; gap:8px; font-size:13px;">
-                            <i class="fas fa-file-pdf"></i> PDF vencimientos próximos 7 días
+                            <i class="fas fa-file-pdf"></i> PDF vencimientos próximos 10 días
                         </button>
                     </div>
                     <!-- INGRESO SIN CONTACTO -->
@@ -2465,6 +2465,9 @@
                 if (el) j[f] = el.value; 
             });
             
+            // Si el joven ya no estudia, se borran los datos del establecimiento anterior para que no queden desactualizados
+            if (j.estudiaActualmente !== 'Sí') { j.tipoEstablecimiento = ''; j.nombreInstitucion = ''; j.cursoNivel = ''; j.jornada = ''; }
+
             // Recalcular siempre la edad desde la fecha de nacimiento para que nunca quede desactualizada
             j.edad = calcularEdadActual(j.fechaNacimiento);
             
@@ -3051,7 +3054,7 @@
         function exportarVencimientosPDF() {
             const { jsPDF } = window.jspdf;
             const hoy = new Date(); hoy.setHours(12,0,0,0);
-            const DIAS = 7;
+            const DIAS = 10;
             const fmt = d => String(d.getDate()).padStart(2,'0') + '/' + String(d.getMonth()+1).padStart(2,'0') + '/' + d.getFullYear();
             const nomDia = ['Dom','Lun','Mar','Mie','Jue','Vie','Sab'];
             const activos = jovenesVigentes.filter(j => j.situacionEUE === 'Vigente' || j.situacionEUE === 'Ingreso sin contacto');
@@ -3079,7 +3082,7 @@
             doc.setFillColor(26, 74, 138);
             doc.rect(margin, y - 6, colW, 12, 'F');
             doc.setTextColor(255,255,255); doc.setFontSize(13); doc.setFont(undefined,'bold');
-            doc.text('Vencimientos proximos 7 dias - LAE Los Rios', margin + 4, y + 2);
+            doc.text('Vencimientos proximos 10 dias - LAE Los Rios', margin + 4, y + 2);
             doc.setFontSize(9); doc.setFont(undefined,'normal');
             doc.text('Generado: ' + fmt(new Date()), pageW - margin - 38, y + 2);
             doc.setTextColor(0,0,0); y += 14;
@@ -3106,7 +3109,7 @@
                 doc.setTextColor(0,0,0);
                 if (lista.length === 0) {
                     doc.setFontSize(9); doc.setFont(undefined,'italic');
-                    doc.text('Sin vencimientos en los proximos 7 dias.', margin + 2, y); y += 10;
+                    doc.text('Sin vencimientos en los proximos 10 dias.', margin + 2, y); y += 10;
                     doc.setFont(undefined,'normal');
                     return;
                 }
@@ -3133,7 +3136,7 @@
             seccion('Plan de Intervencion Inicial (dia 15)', planesIni, 255, 159, 10);
             seccion('Plan de Intervencion Profundizado (dia 45)', planesProf, 192, 57, 43);
 
-            doc.save('vencimientos_7dias_' + new Date().toISOString().split('T')[0] + '.pdf');
+            doc.save('vencimientos_10dias_' + new Date().toISOString().split('T')[0] + '.pdf');
         }
 
         function mostrarDetalleInformes(id) {
@@ -4650,11 +4653,15 @@
         // ----- Detalle de jóvenes (académica, laboral, étnica) -----
         let universoPerfil = [], detallePerfilTipo = null, detallePerfilGrupo = '', detallePerfilFilas = [];
         const NIVELES_ORDEN = ['Básica incompleta', 'Básica completa', 'Media incompleta', 'Media completa', 'Técnica incompleta', 'Técnica completa', 'Universitaria incompleta', 'Universitaria completa', 'Deserción escolar'];
+        // Solo se considera establecimiento/curso actual si el joven estudia hoy y no está en deserción escolar
+        function cursaAhora(j) { return j.estudiaActualmente === 'Sí' && String(j.nivelEducacional || '').trim() !== 'Deserción escolar'; }
         const DETALLE_CFG = {
             academica: {
                 titulo: 'Situación académica · detalle de jóvenes', icono: 'fa-graduation-cap',
                 grupo: j => j.nivelEducacional, orden: NIVELES_ORDEN,
-                cols: [['Nivel educacional', j => j.nivelEducacional], ['¿Estudia actualmente?', j => j.estudiaActualmente === 'Sí' ? 'Sí' : 'No'], ['Establecimiento', j => j.nombreInstitucion], ['Curso / nivel', j => j.cursoNivel], ['Comuna', j => j.comuna]]
+                cols: [['Nivel educacional', j => j.nivelEducacional], ['¿Estudia actualmente?', j => j.estudiaActualmente === 'Sí' ? 'Sí' : 'No'],
+                    ['Establecimiento', j => cursaAhora(j) ? j.nombreInstitucion : ''], ['Curso / nivel actual', j => cursaAhora(j) ? j.cursoNivel : ''],
+                    ['Último curso', j => j.ultimoCurso], ['Comuna', j => j.comuna]]
             },
             laboral: {
                 titulo: 'Situación laboral · detalle de jóvenes', icono: 'fa-briefcase',
@@ -5140,10 +5147,10 @@
                 'Nivel Educacional': j.nivelEducacional || '',
                 'Último curso': j.ultimoCurso || '',
                 '¿Estudia?': j.estudiaActualmente || '',
-                'Tipo Establecimiento': j.tipoEstablecimiento || '',
-                'Nombre Institución': j.nombreInstitucion || '',
-                'Curso/Nivel': j.cursoNivel || '',
-                'Jornada': j.jornada || '',
+                'Tipo Establecimiento': j.estudiaActualmente === 'Sí' ? (j.tipoEstablecimiento || '') : '',
+                'Nombre Institución': j.estudiaActualmente === 'Sí' ? (j.nombreInstitucion || '') : '',
+                'Curso/Nivel': j.estudiaActualmente === 'Sí' ? (j.cursoNivel || '') : '',
+                'Jornada': j.estudiaActualmente === 'Sí' ? (j.jornada || '') : '',
                 'Obs. Educacionales': j.obsEducacionales || '',
                 'Situación Laboral': j.situacionLaboral || '',
                 'Tipo Contrato': j.tipoContrato || '',
