@@ -1057,6 +1057,14 @@
         .ia-title{display:flex;align-items:center;gap:12px;margin-bottom:12px;}
         .ia-title small{display:block;font-size:11.5px;color:#9ca3af;font-weight:400;}
         .ia-limpiar{margin-left:auto;border:1px solid #e0e3f3;background:#fff;border-radius:999px;padding:5px 12px;font-size:12px;color:#6b7280;font-weight:600;cursor:pointer;} .ia-limpiar:hover{background:#fef2f2;color:#dc2626;border-color:#fecaca;}
+        .ia-ins{margin-top:8px;} .ia-in{margin:8px 0 10px;} .ia-in-t{font-size:13px;}
+        .ia-in-bar{display:flex;height:7px;border-radius:99px;background:#e3e6f5;overflow:hidden;margin:4px 0;} .ia-in-bar u{background:#22c55e;} .ia-in-bar s{background:#ef4444;}
+        .ia-in-n{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;} .ia-in-n .ok{color:#15803d;} .ia-in-n .no{color:#dc2626;} .ia-in-n .na{color:#6b7280;}
+        .ia-in-sum{font-size:12.5px;padding-top:8px;border-top:1px solid #dfe3f3;}
+        @keyframes iaBlink{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.35;transform:scale(1.2)}}
+        .stats-tab-btn[data-tab="ia"] i{color:#ec4899;animation:iaBlink 1.6s ease-in-out infinite;display:inline-block;will-change:opacity,transform;}
+        .ia-spark i{animation:iaBlink 1.8s ease-in-out infinite;display:inline-block;}
+        @media (prefers-reduced-motion:reduce){.stats-tab-btn[data-tab="ia"] i,.ia-spark i{animation:none;}}
         .ia-spark{width:36px;height:36px;border-radius:12px;background:linear-gradient(135deg,#6366f1,#ec4899);color:#fff;display:inline-flex;align-items:center;justify-content:center;}
         .ia-log{height:360px;overflow-y:auto;padding:4px 4px 4px 0;display:flex;flex-direction:column;gap:10px;}
         .ia-msg{max-width:92%;padding:10px 14px;border-radius:16px;font-size:13px;line-height:1.5;}
@@ -1279,7 +1287,6 @@
                 <button class="btn-quick q-sincontacto" onclick="abrirListaRapida('sincontacto')" title="Ingresos sin contacto"><i class="fas fa-user-slash"></i><span class="qlabel">Sin contacto</span> <span class="qcount" id="qcSinContacto">0</span></button>
                 <button class="btn-quick q-vigentes" onclick="abrirListaRapida('vigentes')" title="Jóvenes vigentes"><i class="fas fa-user-check"></i><span class="qlabel">Vigentes</span> <span class="qcount" id="qcVigentes">0</span></button>
                 <button class="btn-excel" onclick="exportarExcelCompleto()"><i class="fas fa-file-excel"></i> Exportar Excel</button>
-                <button class="btn-excel" onclick="descargarRespaldoJSON()" title="Descarga una copia completa de todas las fichas" style="background:linear-gradient(135deg,#6366f1,#8b5cf6);"><i class="fas fa-shield-alt"></i> Respaldo</button>
                 <button class="btn-icon active" onclick="toggleView('vigentes')" id="btnVigentes"><i class="fas fa-users"></i> Vigentes</button>
                 <button class="btn-icon" onclick="toggleView('noVigentes')" id="btnNoVigentes"><i class="fas fa-archive"></i> No Vigentes</button>
             </div>
@@ -1457,6 +1464,7 @@
                                     <button onclick="iaEnviar(this.textContent)">No estudian ni trabajan</button>
                                     <button onclick="iaEnviar(this.textContent)">Quiénes egresan en los próximos 3 meses</button>
                                     <button onclick="iaEnviar(this.textContent)">Distribución por delito</button>
+                                    <button onclick="iaEnviar(this.textContent)">Cuántos tienen los instrumentos de salud y a cuántos les falta</button>
                                     <button onclick="iaEnviar(this.textContent)">Genera el informe del programa</button>
                                 </div>
                                 <form class="ia-form" onsubmit="iaEnviar(); return false;"><input id="iaInput" type="text" placeholder="Escriba su pregunta sobre el programa…" autocomplete="off"><button type="submit"><i class="fas fa-paper-plane"></i></button></form>
@@ -5288,7 +5296,7 @@
         };
         const iaPartes = (j, c) => (c.id === 'tipoDroga' ? String(iaValor(j, c)).split(/[,;\/+]|\sy\s/i) : [iaValor(j, c)]).map(x => x.trim()).filter(Boolean);
         const IA_VAL_STOP = ['si', 'no', 'ninguna', 'ninguno', 'otro', 'otra', 'otros', 'sin dato', 'sin datos', 'no aplica', 'seleccionar'];
-        const IA_PAL_STOP = ['delitos', 'delito', 'contra', 'familia', 'otros', 'tipo', 'jovenes', 'menos', 'anos', 'drogas', 'droga', 'salud', 'mental', 'trabajo', 'escolar', 'educacion', 'estudios', 'ninguna', 'ninguno', 'programa', 'completa', 'incompleta', 'sancion', 'tribunal', 'causal', 'tiene', 'tienen', 'institucion', 'vive', 'residencia', 'consumo', 'consumen', 'estudia', 'trabaja'];
+        const IA_PAL_STOP = ['delitos', 'delito', 'contra', 'familia', 'otros', 'tipo', 'jovenes', 'menos', 'anos', 'drogas', 'droga', 'salud', 'mental', 'trabajo', 'escolar', 'educacion', 'estudios', 'ninguna', 'ninguno', 'programa', 'completa', 'incompleta', 'sancion', 'tribunal', 'causal', 'tiene', 'tienen', 'institucion', 'vive', 'residencia', 'consumo', 'consumen', 'estudia', 'trabaja', 'riesgo'];
 
         // Campos mencionados por nombre ("tribunal de ejecución", "previsión", "jornada"...)
         function iaCamposMencionados(q) {
@@ -5360,15 +5368,82 @@
             return '<details class="ia-fc"><summary>Ver ficha completa (' + filas.length + ' datos)</summary>' + Object.entries(secs).map(([s, f]) => '<div class="ia-fs">' + escHtml(s) + '</div>' + f.join('')).join('') + '</details>';
         }
 
+        // ---- Instrumentos de salud: Columbia, FERR, CRAFFT/ASSIST ----
+        function iaDetectarInstrumentos(q) {
+            const col = /columbia/.test(q), ferr = /\bferr\b/.test(q), cra = /\bcra+f+t+\w*\b|\bcraft\b|\bass? ?ist\b|\basist\b/.test(q), gen = /instrumentos?\b|tamizajes?|\bescalas?\b/.test(q);
+            if (!(col || ferr || cra || gen)) return null;
+            if (/riesgo (alto|moderado|bajo)|sin riesgo|resultado|suicid/.test(q) && !/falta|pendiente|sin aplicar/.test(q)) return null;
+            if (!/tienen|tiene|falta|faltan|\bsin\b|pendiente|aplicad|realizad|al dia|vencid|completo|cuantos|cuantas|instrumento|no han|han sido/.test(q)) return null;
+            const claves = [];
+            if (col || (gen && !ferr && !cra)) claves.push('columbia');
+            if (ferr || (gen && !col && !cra)) claves.push('ferr');
+            if (cra || (gen && !col && !ferr)) claves.push('crafft');
+            const faltan = /falta|faltan|sin aplicar|pendiente|no tienen|no han|\bsin\b|vencid/.test(q), tienen = /tienen|tiene|aplicad|realizad|al dia|completo/.test(q.replace(/no tienen/g, ''));
+            return { claves, modo: faltan && !tienen ? 'faltan' : tienen && !faltan ? 'tienen' : 'ambos' };
+        }
+        const IA_INSTR_RE = /columbia|\bferr\b|\bcra+f+t+\w*\b|\bcraft\b|\bass? ?ist\b|\basist\b|instrumentos? de salud|instrumentos?|tamizajes?|\bescalas?\b|\b(les|le) falta\b|\bfaltan?\b|\bpendientes?\b|\bvencid\w+|\bal dia\b|\bsin aplicar\b|\baplicad\w+|\brealizad\w+|\bcompletos?\b|\b(no|sin)\s+(tienen|tiene|han sido|han)\b|\btienen?\b/g;
+        function iaEstadoInstr(j) {
+            const col = !!(j.fechaColumbia && j.resultadoColumbia), cr = !!j.fechaCrafft;
+            const es = calcularEsquemaFerr(j), st = es.requeridos.length ? calcularEstadoFerr(j) : null;
+            let dias = null; if (j.fechaIngresoEUE) { const h = new Date(); h.setHours(0, 0, 0, 0); const f = new Date(j.fechaIngresoEUE); f.setHours(0, 0, 0, 0); dias = Math.floor((h - f) / 86400000); }
+            return { col, cr, colVenc: !col && dias !== null && dias > 7, ferrAplica: !!st, ferrOk: st ? st.completo : false, ferrVenc: st ? st.entradaVencida : false, ferrReg: (j.ferrs || []).length, ferrReq: es.requeridos.length };
+        }
+        function iaRespuestaInstrumentos(ins, universo, filtros, etU, base) {
+            const lista = universo.filter(j => filtros.every(f => f.t(j)));
+            if (!lista.length) return 'Ningún joven cumple ese criterio, así que no hay instrumentos que revisar.';
+            const n = lista.length, est = lista.map(j => [j, iaEstadoInstr(j)]);
+            const DEF = {
+                columbia: { nombre: 'Escala Columbia', aplica: () => true, ok: e => e.col, extra: e => e.colVenc, extraTxt: 'con el plazo de 7 días vencido' },
+                ferr: { nombre: 'FERR', aplica: e => e.ferrAplica, ok: e => e.ferrOk, extra: e => e.ferrVenc, extraTxt: 'con la entrada vencida (más de 45 días)', okTxt: 'esquema completo' },
+                crafft: { nombre: 'CRAFFT/ASSIST', aplica: () => true, ok: e => e.cr }
+            };
+            const sel = ins.claves.map(k => ({ k, ...DEF[k] }));
+            const crit = filtros.length ? filtros.map(f => f.et).join(' · ') : etU;
+            let h = '<b>Instrumentos de salud</b> · ' + n + ' joven(es)' + (filtros.length ? '<div class="ia-nota">Criterio: ' + escHtml(crit) + '</div>' : '');
+            h += '<div class="ia-ins">';
+            sel.forEach(d => {
+                const ap = est.filter(x => d.aplica(x[1])), ok = ap.filter(x => d.ok(x[1])).length, fal = ap.length - ok, noap = n - ap.length;
+                const extra = d.extra ? ap.filter(x => !d.ok(x[1]) && d.extra(x[1])).length : 0;
+                h += '<div class="ia-in"><div class="ia-in-t"><b>' + d.nombre + '</b></div><div class="ia-in-bar"><u style="width:' + (ok / n * 100) + '%"></u><s style="width:' + (fal / n * 100) + '%"></s></div>' +
+                    '<div class="ia-in-n"><span class="ok">' + (d.okTxt ? d.okTxt.charAt(0).toUpperCase() + d.okTxt.slice(1) : 'Tienen') + ': <b>' + ok + '</b> (' + iaPct(ok, n) + ')</span><span class="no">Les falta: <b>' + fal + '</b> (' + iaPct(fal, n) + ')</span>' +
+                    (noap ? '<span class="na">' + (d.k === 'ferr' ? 'Sin sanción registrada (no aplica)' : 'No aplica') + ': <b>' + noap + '</b></span>' : '') + '</div>' +
+                    (extra ? '<div class="ia-nota">De los que faltan, <b>' + extra + '</b> ' + d.extraTxt + '.</div>' : '') + '</div>';
+            });
+            if (sel.length > 1) {
+                const todos = est.filter(x => sel.every(d => !d.aplica(x[1]) || d.ok(x[1]))).length;
+                h += '<div class="ia-in ia-in-sum">Con todos al día: <b>' + todos + '</b> (' + iaPct(todos, n) + ') · Les falta al menos uno: <b>' + (n - todos) + '</b> (' + iaPct(n - todos, n) + ')</div>';
+            }
+            h += '</div>';
+            // Listas de nombres
+            const quiereFaltan = ins.modo !== 'tienen';
+            sel.forEach(d => {
+                const ap = est.filter(x => d.aplica(x[1])), sub = ap.filter(x => quiereFaltan ? !d.ok(x[1]) : d.ok(x[1])).map(x => x[0]);
+                if (sub.length) h += '<details class="ia-fc"><summary>' + (quiereFaltan ? 'Les falta ' : 'Tienen ') + d.nombre + ' (' + sub.length + ')</summary><div class="ia-chips">' + iaListaChips(sub, 40) + '</div></details>';
+            });
+            // Descarga: matriz completa
+            const fmt = f => f ? f.split('-').reverse().join('/') : '';
+            const cols = ['Nombre', 'RUT'].concat(sel.map(d => d.nombre)).concat(['Instrumentos que faltan']);
+            const filas = est.map(([j, e]) => {
+                const celdas = sel.map(d => !d.aplica(e) ? 'No aplica' : d.ok(e) ? (d.k === 'columbia' ? 'Aplicada ' + fmt(j.fechaColumbia) + ' · ' + j.resultadoColumbia : d.k === 'crafft' ? 'Aplicado ' + fmt(j.fechaCrafft) : 'Esquema completo') : (d.k === 'ferr' ? 'Falta (' + e.ferrReg + ' de ' + e.ferrReq + ' registrados)' : 'Falta'));
+                const faltan = sel.filter(d => d.aplica(e) && !d.ok(e)).map(d => d.nombre).join(', ');
+                return [j.nombre || '', j.rut || ''].concat(celdas).concat([faltan]);
+            }).sort((a, b) => (b[b.length - 1] ? 1 : 0) - (a[a.length - 1] ? 1 : 0));
+            const idx = iaRegistrar({ id: 'instrumentos', titulo: 'Instrumentos de salud: ' + sel.map(d => d.nombre).join(', '), sub: n + ' joven(es) · ' + crit, cols, filas });
+            return h + iaBotonesDescarga(idx);
+        }
+
         function iaResponder(pregunta) {
             const q0 = normTxt(pregunta).replace(/[¿?¡!]/g, ' ').replace(/\s+/g, ' ').trim();
             const act = iaUniverso(), tot = act.length;
             if (!tot) return 'Todavía no hay jóvenes vigentes cargados.';
             if (/^(hola|buenas|buenos dias|buenas tardes|gracias)\b/.test(q0) && q0.length < 20) return '¡Hola! Soy el Asistente LAE Valdivia. Puedo buscar en <b>toda la información</b> de las fichas. Pregúnteme por ejemplo: <i>jóvenes menores de 18 años que consumen drogas</i>.';
-            const q = iaCorregir(q0);
+            let q = iaCorregir(q0);
             if (/informe|reporte/.test(q)) { const inf = iaGenerarInforme(); iaInformeActual = inf; return '<div class="ia-informe-inline">' + inf.html + '</div><div class="ia-dl"><button onclick="iaDescargarInforme(\'pdf\')"><i class="fas fa-file-pdf"></i> PDF</button><button onclick="iaDescargarInforme(\'xlsx\')"><i class="fas fa-file-excel"></i> Excel</button></div>'; }
             if (/resumen|como esta el programa|estado del programa|panorama/.test(q)) return iaGenerarInforme().html;
             if (/promedio.*edad|edad.*promedio|edad media/.test(q)) { const e = act.map(iaEdad).filter(x => x !== null); return e.length ? 'La edad promedio es <b>' + (e.reduce((a, b) => a + b, 0) / e.length).toFixed(1) + ' años</b> (' + e.length + ' jóvenes con edad registrada; mínimo ' + Math.min(...e) + ', máximo ' + Math.max(...e) + ').' : 'No hay edades registradas.'; }
+
+            const instr = iaDetectarInstrumentos(q);
+            if (instr) q = q.replace(IA_INSTR_RE, ' ').replace(/\s+/g, ' ').trim();
 
             // Universo: vigentes (por defecto), sin contacto, egresados o todos
             let universo = act, etU = 'vigentes';
@@ -5400,6 +5475,7 @@
             filtros.forEach(f => { if (f.cid && !f.soloRegistro && f.et.indexOf(': ') > 0) (porCampo[f.cid] = porCampo[f.cid] || []).push(f); else resto.push(f); });
             Object.values(porCampo).forEach(g => resto.push(g.length === 1 ? g[0] : { cid: g[0].cid, et: g[0].et.split(': ')[0] + ': ' + g.map(x => x.et.split(': ').slice(1).join(': ')).join(' o '), t: j => g.some(x => x.t(j)) }));
             filtros = resto;
+            if (instr) return iaRespuestaInstrumentos(instr, universo, filtros, etU, base);
             const quiereDist = /\bpor\b|mas frecuente|mas comun|predominante|distribucion|ranking|cual(es)? (es|son)|que .* hay|tipos? de/.test(q);
             if (quiereDist) {
                 // Desglose por una variable (solo si el usuario la nombra y no es un filtro de valor)
