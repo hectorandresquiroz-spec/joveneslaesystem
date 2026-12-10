@@ -1465,6 +1465,7 @@
                                     <button onclick="iaEnviar(this.textContent)">Quiénes egresan en los próximos 3 meses</button>
                                     <button onclick="iaEnviar(this.textContent)">Distribución por delito</button>
                                     <button onclick="iaEnviar(this.textContent)">Cuántos tienen los instrumentos de salud y a cuántos les falta</button>
+                                    <button onclick="iaEnviar(this.textContent)">Quiénes cumplen años este mes</button>
                                     <button onclick="iaEnviar(this.textContent)">Genera el informe del programa</button>
                                 </div>
                                 <form class="ia-form" onsubmit="iaEnviar(); return false;"><input id="iaInput" type="text" placeholder="Escriba su pregunta sobre el programa…" autocomplete="off"><button type="submit"><i class="fas fa-paper-plane"></i></button></form>
@@ -2284,9 +2285,14 @@
 
         function calcularEdadActual(fechaNac) {
             if (!fechaNac) return '';
-            const h = new Date(), n = new Date(fechaNac);
-            let e = h.getFullYear() - n.getFullYear();
-            if (h.getMonth() < n.getMonth() || (h.getMonth() === n.getMonth() && h.getDate() < n.getDate())) e--;
+            // La fecha "YYYY-MM-DD" se lee como fecha local: con new Date('2008-12-11') el navegador la toma en UTC
+            // y en Chile retrocede un día, por lo que la edad subía un día antes del cumpleaños.
+            const h = new Date(), m = String(fechaNac).match(/^(\d{4})-(\d{2})-(\d{2})/);
+            let a, mes, d;
+            if (m) { a = +m[1]; mes = +m[2] - 1; d = +m[3]; }
+            else { const n = new Date(fechaNac); if (isNaN(n)) return ''; a = n.getFullYear(); mes = n.getMonth(); d = n.getDate(); }
+            let e = h.getFullYear() - a;
+            if (h.getMonth() < mes || (h.getMonth() === mes && h.getDate() < d)) e--;
             return e;
         }
 
@@ -5432,6 +5438,32 @@
             return h + iaBotonesDescarga(idx);
         }
 
+        // Cumpleaños próximos: "quiénes cumplen años este mes", "cumplen 18 en 30 días", "cumpleaños de mañana"
+        function iaCumpleanos(q, act) {
+            const hoy = new Date(); hoy.setHours(0, 0, 0, 0);
+            let dias = 30, et = 'en los próximos 30 días', m;
+            if (/\bhoy\b/.test(q)) { dias = 0; et = 'hoy'; }
+            else if (/manana/.test(q)) { dias = 1; et = 'hoy y mañana'; }
+            else if (/semana/.test(q) && !/\d+ semanas?/.test(q)) { dias = 7; et = 'en los próximos 7 días'; }
+            else if (/este mes/.test(q)) { dias = Math.round((new Date(hoy.getFullYear(), hoy.getMonth() + 1, 0) - hoy) / 86400000); et = 'lo que queda de este mes'; }
+            else if ((m = q.match(/(\d+) (dias?|semanas?|meses|mes)\b/))) { dias = +m[1] * (/^dia/.test(m[2]) ? 1 : /^sem/.test(m[2]) ? 7 : 30); et = 'en los próximos ' + m[1] + ' ' + m[2]; }
+            else if (/este ano|proximos meses/.test(q)) { dias = 365; et = 'en el próximo año'; }
+            const objetivo = (q.match(/cumpl\w* (\d{2})\b/) || q.match(/\b(\d{2}) anos/) || [])[1];
+            const res = [];
+            act.forEach(j => {
+                const mm = String(j.fechaNacimiento || '').match(/^(\d{4})-(\d{2})-(\d{2})/); if (!mm) return;
+                let prox = new Date(hoy.getFullYear(), +mm[2] - 1, +mm[3]);
+                if (prox < hoy) prox = new Date(hoy.getFullYear() + 1, +mm[2] - 1, +mm[3]);
+                const faltan = Math.round((prox - hoy) / 86400000), cumple = prox.getFullYear() - +mm[1];
+                if (faltan <= dias && (!objetivo || cumple === +objetivo)) res.push({ j, faltan, cumple, prox });
+            });
+            res.sort((a, b) => a.faltan - b.faltan);
+            const crit = 'cumplen años ' + et + (objetivo ? ' · cumplen ' + objetivo : '');
+            if (!res.length) return 'Ningún joven vigente cumple años ' + et + (objetivo ? ' y cumpliendo ' + objetivo : '') + '.';
+            const fmt = d => String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0');
+            const idx = iaRegistrar({ id: 'cumpleanos', titulo: 'Cumpleaños: ' + crit, sub: res.length + ' joven(es)', cols: ['Nombre', 'RUT', 'Fecha de nacimiento', 'Cumple el', 'Edad que cumple', 'Días que faltan'], filas: res.map(x => [x.j.nombre || '', x.j.rut || '', x.j.fechaNacimiento.split('-').reverse().join('/'), fmt(x.prox), x.cumple, x.faltan]) });
+            return '<b>' + res.length + ' joven(es)</b> ' + crit + res.slice(0, 20).map(x => '<div class="ia-ficha">' + iaChipJoven(x.j) + '<small>' + (x.faltan === 0 ? '<b>Hoy</b>' : x.faltan === 1 ? '<b>Mañana</b> (' + fmt(x.prox) + ')' : fmt(x.prox) + ' · en ' + x.faltan + ' días') + ' · cumple <b>' + x.cumple + ' años</b></small></div>').join('') + (res.length > 20 ? '<span class="ia-mas">y ' + (res.length - 20) + ' más (todos en la descarga)</span>' : '') + iaBotonesDescarga(idx);
+        }
         function iaResponder(pregunta) {
             const q0 = normTxt(pregunta).replace(/[¿?¡!]/g, ' ').replace(/\s+/g, ' ').trim();
             const act = iaUniverso(), tot = act.length;
@@ -5442,6 +5474,7 @@
             if (/resumen|como esta el programa|estado del programa|panorama/.test(q)) return iaGenerarInforme().html;
             if (/promedio.*edad|edad.*promedio|edad media/.test(q)) { const e = act.map(iaEdad).filter(x => x !== null); return e.length ? 'La edad promedio es <b>' + (e.reduce((a, b) => a + b, 0) / e.length).toFixed(1) + ' años</b> (' + e.length + ' jóvenes con edad registrada; mínimo ' + Math.min(...e) + ', máximo ' + Math.max(...e) + ').' : 'No hay edades registradas.'; }
 
+            if (/cumpleanos|\bcumple\b|cumplen\b|cumplir|cumplan|cumpliran/.test(q) && !/sancion|condena|egres|plazo|pena/.test(q)) return iaCumpleanos(q, act);
             const instr = iaDetectarInstrumentos(q);
             if (instr) q = q.replace(IA_INSTR_RE, ' ').replace(/\s+/g, ' ').trim();
 
