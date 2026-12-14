@@ -5151,9 +5151,9 @@
             const secciones = [
                 ['Panorama', 'Al ' + hoy + ' el programa cuenta con ' + tot + ' jóvenes vigentes' + (sinC ? ' y ' + sinC + ' con ingreso sin contacto' : '') + (prom ? ', con una edad promedio de ' + prom + ' años' : '') + '. El rango etario predominante es ' + f(g.rango) + ' y la comuna con más jóvenes es ' + f(g.comuna) + '.'],
                 ['Perfil judicial y familiar', 'La sanción más frecuente es ' + f(g.sancion) + ' y el delito más frecuente es ' + f(g.delito) + '. El tipo de familia predominante es ' + f(g.familia) + '.'],
-                ['Educación y trabajo', P(c.estudian) + ' (' + c.estudian + ') estudia actualmente y ' + P(c.trabajan) + ' (' + c.trabajan + ') trabaja. ' + c.ociosos + ' jóvenes (' + P(c.ociosos) + ') no estudian ni trabajan' + (c.ociosos / tot >= 0.3 ? ', una proporción alta que sugiere reforzar la reinserción educativa y laboral.' : '.')],
-                ['Salud y consumo', 'El consumo de drogas alcanza a ' + c.consumo + ' jóvenes (' + P(c.consumo) + ')' + (c.consumo ? ', de los cuales ' + c.consumoSinT + ' no registran institución de tratamiento' : '') + '. ' + c.saludMental + ' jóvenes (' + P(c.saludMental) + ') declaran problemas de salud mental.'],
-                ['Protección', c.proteccion + ' jóvenes (' + P(c.proteccion) + ') están en un programa de protección' + (c.consumo / tot >= 0.5 && c.proteccion / tot < 0.3 ? '; la brecha frente al nivel de consumo sugiere evaluar más derivaciones.' : '.')]
+                ['Educación y trabajo', P(c.estudian) + ' (' + c.estudian + ') estudia actualmente y ' + P(c.trabajan) + ' (' + c.trabajan + ') trabaja. ' + c.ociosos + ' jóvenes (' + P(c.ociosos) + ') no estudian ni trabajan.'],
+                ['Salud y consumo', 'El consumo de drogas alcanza a ' + c.consumo + ' jóvenes (' + P(c.consumo) + ')' + '. ' + c.saludMental + ' jóvenes (' + P(c.saludMental) + ') declaran problemas de salud mental.'],
+                ['Protección', c.proteccion + ' jóvenes (' + P(c.proteccion) + ') están en un programa de protección.']
             ];
             const indicadores = [['Jóvenes vigentes', tot, '100%'], ['Estudian actualmente', c.estudian], ['Trabajan', c.trabajan], ['No estudian ni trabajan', c.ociosos], ['Consumo de drogas', c.consumo], ['Consumo sin institución de tratamiento', c.consumoSinT],
                 ['Salud mental declarada', c.saludMental], ['En programa de protección', c.proteccion], ['Pertenecen a pueblo originario', c.originario]].map(r => [r[0], r[1], r[2] || P(r[1])]);
@@ -5251,9 +5251,13 @@
         const IA_FILTROS = [
             { k: 'consum|drog', no: 'sin consumo de drogas', et: 'consumo de drogas', t: j => j.consumoDrogas === 'Sí' },
             { k: 'proteccion', et: 'en programa de protección', t: j => j.enProgramaProteccion === 'Sí' },
-            { k: 'estudi|colegio|escolar', no: 'no estudian', et: 'estudian', t: j => j.estudiaActualmente === 'Sí' },
+            { k: 'estudi|colegio|(?<!desercion )(?<!desert\\w* )escolar', no: 'no estudian', et: 'estudian', t: j => j.estudiaActualmente === 'Sí' },
             { k: 'trabaj|empleo|laboral', no: 'no trabajan', et: 'trabajan', t: iaTrabaja },
-            { k: 'desercion', et: 'con deserción escolar', t: j => j.nivelEducacional === 'Deserción escolar' },
+            { cubre: ['nivelEducacional'], k: 'desercion|desert|abandon\\w* (el |la )?(colegio|escuela|liceo|estudios)|dejaron (de estudiar|el colegio)', et: 'con deserción escolar', t: j => j.nivelEducacional === 'Deserción escolar' },
+            { m: q => /(egresad\w*|termin\w+|completaron|rindieron|licenciad\w*) (de |del |la |el )?(4|cuarto|iv)\W{0,3}(medio|ensenanza media)|(4|cuarto)\W{0,3}medio (completo|terminado|rendido|aprobado)|media completa|ensenanza media completa|(egresad\w*|termin\w+) (de )?(la )?(ensenanza )?media/.test(q) && !/(estudian|cursan|cursando|estan en|actualmente) (en )?(4|cuarto)/.test(q), cubre: ['nivelEducacional', 'educacionAdulto', 'ultimoCurso', 'cursoNivel', 'jornada', 'adherencia'], et: 'egresados de 4° medio (media completa)', t: j => j.nivelEducacional === 'Media completa' || /(^|\D)4\W{0,3}(°|º|o)?\s*medio|cuarto\s*medio/i.test(normTxt(j.ultimoCurso || '')) },
+            { m: q => /media incompleta|no (han )?(terminado|completado|egresado)\w* (la )?(media|4|cuarto)|sin (4|cuarto)\W{0,3}medio|sin (terminar|completar) (la )?media/.test(q), cubre: ['nivelEducacional', 'educacionAdulto', 'ultimoCurso', 'cursoNivel', 'jornada', 'adherencia'], et: 'media incompleta', t: j => j.nivelEducacional === 'Media incompleta' },
+            { m: q => /(estudian|cursan|cursando|estan en|actualmente en|asisten a) (en )?(4|cuarto|iv)\W{0,3}medio/.test(q), cubre: ['nivelEducacional', 'educacionAdulto', 'ultimoCurso', 'cursoNivel', 'jornada', 'adherencia'], quitar: ['estudian'], et: 'cursan 4° medio actualmente', t: j => cursaAhora(j) && /(^|\D)4\W{0,3}(°|º|o)?\s*medio|cuarto\s*medio/i.test(normTxt(j.cursoNivel || '')) },
+            { cubre: ['situacionLaboral'], k: 'desemplead|cesante|sin empleo|sin trabajo', et: 'desempleados', t: j => j.situacionLaboral === 'Desempleado' },
             { k: 'originari|etnia|etnic|indigena', no: 'sin pueblo originario', et: 'de pueblo originario', t: j => j.pertenenciaEtnica && j.pertenenciaEtnica !== 'Ninguna' },
             { k: 'salud mental|psiquiatr|psicolog', et: 'con salud mental declarada', t: j => j.problemaSaludMental === 'Sí' },
             { k: 'salud fisica|enfermedad', et: 'con problema de salud física', t: j => j.problemaSaludFisica === 'Sí' },
@@ -5332,9 +5336,9 @@
                     const nv = normTxt(v);
                     const pal = nv.split(/[^a-z0-9]+/).filter(w => w.length >= 4 && !IA_PAL_STOP.includes(w) && !/^\d+$/.test(w));
                     const casa = w => toks.some(t => t === w || (t.length >= 5 && w.length >= 5 && iaLev(t, w) <= (w.length >= 14 ? 2 : 1)));
-                    const frase = nv.length >= 3 && new RegExp('(^|[^a-z0-9])' + nv.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '($|[^a-z0-9])').test(q);
+                    const frase = (nv.length >= 6 || nv.includes(' ') || (c.palabras.length && c.palabras.every(w => toks.some(t => t === w || iaLev(t, w) <= 1)))) && new RegExp('(^|[^a-z0-9])' + nv.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '($|[^a-z0-9])').test(q);
                     const palHit = pal.filter(casa).length;
-                    const ok = frase || (pal.length === 1 && palHit === 1 && pal[0].length >= 5) || (pal.length > 1 && (palHit >= 2 || (palHit === 1 && pal.some(w => w.length >= 5 && casa(w) && vals.filter(v2 => normTxt(v2).includes(w)).length <= Math.max(1, vals.length / 3)))));
+                    const ok = frase || (pal.length === 1 && palHit === 1 && (pal[0].length >= 6 || c.palabras.length && c.palabras.every(w => toks.some(t => t === w || iaLev(t, w) <= 1)))) || (pal.length > 1 && (palHit >= 2 || (palHit === 1 && pal.some(w => w.length >= 5 && casa(w) && vals.filter(v2 => normTxt(v2).includes(w)).length <= Math.max(1, vals.length / 3)))));
                     if (ok) { out.push({ cid: c.id, et: c.nombre + ': ' + v, t: j => iaPartes(j, c).some(x => x === v) }); ya.add(c.id + '|' + v); }
                 });
             });
@@ -5464,11 +5468,115 @@
             const idx = iaRegistrar({ id: 'cumpleanos', titulo: 'Cumpleaños: ' + crit, sub: res.length + ' joven(es)', cols: ['Nombre', 'RUT', 'Fecha de nacimiento', 'Cumple el', 'Edad que cumple', 'Días que faltan'], filas: res.map(x => [x.j.nombre || '', x.j.rut || '', x.j.fechaNacimiento.split('-').reverse().join('/'), fmt(x.prox), x.cumple, x.faltan]) });
             return '<b>' + res.length + ' joven(es)</b> ' + crit + res.slice(0, 20).map(x => '<div class="ia-ficha">' + iaChipJoven(x.j) + '<small>' + (x.faltan === 0 ? '<b>Hoy</b>' : x.faltan === 1 ? '<b>Mañana</b> (' + fmt(x.prox) + ')' : fmt(x.prox) + ' · en ' + x.faltan + ' días') + ' · cumple <b>' + x.cumple + ' años</b></small></div>').join('') + (res.length > 20 ? '<span class="ia-mas">y ' + (res.length - 20) + ' más (todos en la descarga)</span>' : '') + iaBotonesDescarga(idx);
         }
+        // Construye los filtros de UNA frase. "fijo" = grupo ya definido (frase anterior o "de ellos")
+        function iaFiltrosDe(q, pregunta, fijo) {
+            const act = iaUniverso();
+            let universo = act, etU = 'vigentes';
+            if (fijo) { universo = fijo.lista; etU = fijo.et; }
+            else if (/sin contacto/.test(q)) { universo = jovenesVigentes.filter(j => j.situacionEUE === 'Ingreso sin contacto'); etU = 'con ingreso sin contacto'; }
+            else if (/\begresad\w*\b(?! (de|del|en) (4|cuarto|iv|basica|media|ensenanza|colegio|liceo|la media|educacion|\d))|no vigente|dados? de alta|ex jovenes/.test(q)) { universo = jovenesNoVigentes; etU = 'egresados (no vigentes)'; }
+            else if (/\b(todos los jovenes|historic|incluyendo egresados|vigentes y egresados)/.test(q)) { universo = jovenesVigentes.concat(jovenesNoVigentes); etU = 'registrados (vigentes y egresados)'; }
+            const base = universo.length, valores = fijo ? act : universo;
+
+            const edad = iaParseEdad(q), egreso = iaParseEgreso(q), ingreso = iaParseIngreso(q);
+            let filtros = [];
+            [edad, egreso, ingreso].forEach(x => { if (x) filtros.push(x); });
+            const qRes = (egreso || ingreso || edad) ? q.replace(/sancion(es)? cumplida|\b\d+ (dias?|semanas?|meses|mes)\b/g, ' ') : q;
+            const ya = new Set(['consumoDrogas', 'enProgramaProteccion', 'estudiaActualmente', 'problemaSaludMental', 'problemaSaludFisica', 'tomaMedicamentos', 'tieneHijos', 'tuvoNecesidadUrgencia', 'simultaneidadSPE', 'simultaneidadRPA', 'ruralidad', 'situacionEUE', 'ultimoCurso', 'cursoNivel']);
+            IA_FILTROS.forEach(f => {
+                if (f.m) { if (f.m(qRes)) { filtros.push(f); (f.cubre || []).forEach(c => ya.add(c)); } return; }
+                if (f.cubre && new RegExp(f.k).test(qRes)) f.cubre.forEach(c => ya.add(c));
+                const neg = new RegExp('\\b(no|sin|ni|nunca)\\s+(?:(?!y\\b|e\\b|con\\b|que\\b)\\w+\\s+){0,2}(?:' + f.k + ')').test(qRes);
+                const pos = new RegExp(f.k).test(qRes);
+                if (neg) filtros.push({ et: f.no || ('sin ' + f.et.replace(/^(con|en|de) /, '')), t: j => !f.t(j) });
+                else if (pos) filtros.push(f);
+            });
+            const quitar = filtros.flatMap(f => f.quitar || []);
+            if (quitar.length) filtros = filtros.filter(f => !quitar.includes(f.et));
+            const genericos = iaGenericos(qRes, valores, !!edad, ya);
+            filtros.push(...genericos);
+            (pregunta.match(/\b(PRM|PIE|PEE|DCE|AFT-PF|OLN|FAE|PPF)\b/g) || []).forEach(s => { if (!genericos.some(g => g.cid === 'tipoPrograma')) filtros.push({ et: 'en programa ' + s, t: j => j.tipoPrograma === s }); });
+            const campos = iaCamposMencionados(qRes);
+            const camposLibres = campos.filter(c => !genericos.some(g => g.cid === c.id));
+            filtros.push(...iaFiltrosPorCampo(qRes, camposLibres, ya, valores));
+
+            // Varios valores del mismo campo ("problemático o ocasional") se combinan con "o"
+            const porCampo = {}, resto = [];
+            filtros.forEach(f => { if (f.cid && !f.soloRegistro && f.et.indexOf(': ') > 0) (porCampo[f.cid] = porCampo[f.cid] || []).push(f); else resto.push(f); });
+            Object.values(porCampo).forEach(g => resto.push(g.length === 1 ? g[0] : { cid: g[0].cid, et: g[0].et.split(': ')[0] + ': ' + g.map(x => x.et.split(': ').slice(1).join(': ')).join(' o '), t: j => g.some(x => x.t(j)) }));
+            // Sin repetir el mismo criterio dos veces
+            const vistos = new Set(); filtros = resto.filter(f => { if (vistos.has(f.et)) return false; vistos.add(f.et); return true; });
+            return { filtros, universo, etU, base, campos, camposLibres, edad };
+        }
+
+        let iaUltimo = null;
+        const IA_CTX_RE = /\b(de|entre) (ellos|ellas|esos|esas|estos|estas|los anteriores)\b|\bdel grupo anterior\b|^y (cuantos|cuantas|de)\b/;
+        // Separa preguntas largas en varias frases ("cuántos no estudian ni trabajan, si tienen deserción, cuántos de ellos...")
+        function iaClausulas(pregunta) {
+            let t = normTxt(pregunta).replace(/[¿¡]/g, '').replace(/\b(entre|y|ademas de) (varias|muchas|otras|todas)( las)?( otras)? (cosas|preguntas|variables)\b.*$/, '').replace(/\betc\.?$/, '');
+            const partes = t.split(/\?|;|\n/).flatMap(p => p.split(/\s*(?:,|\by\b|\bluego\b|\bademas\b)\s*(?=(?:cuantos|cuantas|cuales|cual|quienes|quien|que porcentaje|si (?:tienen|estan|son|han|cuentan|presentan)|de (?:ellos|ellas|esos|esas)|entre (?:ellos|ellas)))/));
+            return partes.map(x => x.trim()).filter(x => x.length > 2);
+        }
+        const IA_REL_RE = /\b(de|entre) (ellos|ellas|esos|esas)\b|^si\b|\bsi (tienen|estan|son|han|cuentan|presentan)\b|\bellos\b|\bellas\b|\btambien\b/;
+        function iaResponderCompuesta(pregunta, clausulas) {
+            const act = iaUniverso(), tot = act.length;
+            const ctx0 = IA_CTX_RE.test(clausulas[0]) && iaUltimo && iaUltimo.lista.length ? { lista: iaUltimo.lista, et: 'del grupo anterior' } : null;
+            const limpiar = c => { c = iaCorregir(c); const ins = iaDetectarInstrumentos(c); if (ins) c = c.replace(IA_INSTR_RE, ' ').replace(/\s+/g, ' ').trim(); return { c, ins }; };
+            const L0 = limpiar(clausulas[0]), F0 = iaFiltrosDe(L0.c, pregunta, ctx0);
+            const filtros0 = F0.filtros.slice();
+            if (L0.ins) filtros0.push(...iaFiltrosInstr(L0.ins));
+            const cohorte = F0.universo.filter(j => filtros0.every(f => f.t(j)));
+            const baseTxt = ctx0 ? 'del grupo anterior' : F0.etU, baseN = F0.base;
+            if (!filtros0.length && clausulas.length > 1 && !ctx0 && !/jovenes|cuantos|cuantas/.test(clausulas[0])) return null;
+            const critBase = filtros0.length ? filtros0.map(f => f.et).join(' · ') : F0.etU;
+            const filas = [{ et: critBase, n: cohorte.length, ref: baseN, refTxt: baseTxt, base: true, lista: cohorte }];
+            const extras = [];
+            for (let i = 1; i < clausulas.length; i++) {
+                const rel = IA_REL_RE.test(clausulas[i]);
+                const L = limpiar(clausulas[i]);
+                const fijo = rel ? { lista: cohorte, et: 'del grupo' } : null;
+                const Fi = iaFiltrosDe(L.c, pregunta, fijo);
+                const fi = Fi.filtros.slice(); if (L.ins) fi.push(...iaFiltrosInstr(L.ins));
+                const quiereDist = /\bpor\b|mas frecuente|mas comun|predominante|distribucion|ranking|cual(es)? (es|son)|tipos? de/.test(L.c);
+                if (quiereDist && !fi.length) { const d = IA_DESGLOSES.find(x => new RegExp(x[0]).test(L.c)); const cl = Fi.camposLibres.find(x => !x.esSiNo && !x.esFecha && !x.esNum); if (d || cl) { extras.push({ d, cl, base: rel ? cohorte : act, txt: rel ? 'del grupo' : 'de los vigentes' }); continue; } }
+                if (!fi.length) { filas.push({ et: 'No pude interpretar: "' + clausulas[i] + '"', n: null }); continue; }
+                const lst = (rel ? cohorte : act).filter(j => fi.every(f => f.t(j)));
+                filas.push({ et: fi.map(f => f.et).join(' · '), n: lst.length, ref: rel ? cohorte.length : tot, refTxt: rel ? 'del grupo' : 'de los vigentes', lista: lst, filtros: fi });
+            }
+            const hijas = filas.filter(f => f.lista && !f.base);
+            let h = '<b>Análisis del grupo</b>' + (F0.etU !== 'vigentes' && !ctx0 ? ' · ' + escHtml(F0.etU) : '') + '<div class="ia-ins">';
+            filas.forEach(f => {
+                if (f.n === null) { h += '<div class="ia-in"><div class="ia-nota">' + escHtml(f.et) + '</div></div>'; return; }
+                h += '<div class="ia-in"><div class="ia-in-t">' + (f.base ? '<b>Grupo: ' + escHtml(f.et) + '</b>' : escHtml(f.et)) + '</div>' +
+                    '<div class="ia-in-bar"><u style="width:' + (f.ref ? f.n / f.ref * 100 : 0) + '%"></u></div>' +
+                    '<div class="ia-in-n"><span class="ok"><b>' + f.n + '</b> joven(es) · ' + iaPct(f.n, f.ref) + (f.base ? ' de los ' + f.ref + ' ' + f.refTxt : ' ' + f.refTxt + ' (' + f.ref + ')') + '</span>' + (f.refTxt === 'del grupo' && cohorte.length !== tot ? '<span class="na">' + iaPct(f.n, tot) + ' de los ' + tot + ' vigentes</span>' : '') + '</div></div>';
+            });
+            if (hijas.length > 1) { const todos = cohorte.filter(j => hijas.every(f => f.lista.includes(j))); h += '<div class="ia-in ia-in-sum">Cumplen <b>todos</b> los criterios: <b>' + todos.length + '</b> (' + iaPct(todos.length, cohorte.length) + ' del grupo)</div>'; }
+            h += '</div>';
+            extras.forEach(e => {
+                const getV = e.d ? e.d[2] : (j => iaPartes(j, e.cl).join(', ')), nom = e.d ? e.d[1] : e.cl.nombre, m = {};
+                e.base.forEach(j => { const v = String(getV ? getV(j) : '').trim(); if (v && !['Sin dato', 'Sin datos'].includes(v)) m[v] = (m[v] || 0) + 1; });
+                const pares = Object.entries(m).sort((a, b) => b[1] - a[1]).slice(0, 8);
+                if (pares.length) h += '<div class="ia-nota" style="margin-top:8px;">Distribución por ' + escHtml(nom) + ' ' + e.txt + ':</div><div class="ia-ranking">' + pares.map(([n, c]) => '<div class="ia-rk"><span>' + escHtml(n) + '</span><i><u style="width:' + Math.round(c / pares[0][1] * 100) + '%"></u></i><b>' + c + ' · ' + iaPct(c, e.base.length) + '</b></div>').join('') + '</div>';
+            });
+            filas.filter(f => f.lista && f.lista.length).forEach(f => { h += '<details class="ia-fc"><summary>' + (f.base ? 'Grupo' : escHtml(f.et)) + ' (' + f.lista.length + ')</summary><div class="ia-chips">' + iaListaChips(f.lista, 40) + '</div></details>'; });
+            // Descarga: el grupo con una columna Sí/No por criterio
+            const cols = IA_COLS_JOVEN.slice(0, 5).concat(hijas.map(f => f.et));
+            const idx = iaRegistrar({ id: 'analisis_grupo', titulo: 'Análisis del grupo: ' + critBase, sub: cohorte.length + ' joven(es) · ' + baseTxt, cols, filas: cohorte.map(j => iaFilaJoven(j).slice(0, 5).concat(hijas.map(f => f.lista.includes(j) ? 'Sí' : 'No'))) });
+            iaUltimo = { lista: cohorte, crit: critBase };
+            return h + (cohorte.length ? iaBotonesDescarga(idx) : '');
+        }
+        function iaFiltrosInstr(ins) {
+            const D = { columbia: ['Columbia', e => e.col], ferr: ['FERR', e => !e.ferrAplica || e.ferrOk], crafft: ['CRAFFT/ASSIST', e => e.cr] };
+            return ins.claves.map(k => { const tiene = ins.modo === 'tienen'; return { et: (tiene ? 'tienen ' : 'les falta ') + D[k][0], t: j => { const ok = D[k][1](iaEstadoInstr(j)); return tiene ? ok : !ok; } }; });
+        }
         function iaResponder(pregunta) {
             const q0 = normTxt(pregunta).replace(/[¿?¡!]/g, ' ').replace(/\s+/g, ' ').trim();
             const act = iaUniverso(), tot = act.length;
             if (!tot) return 'Todavía no hay jóvenes vigentes cargados.';
             if (/^(hola|buenas|buenos dias|buenas tardes|gracias)\b/.test(q0) && q0.length < 20) return '¡Hola! Soy el Asistente LAE Valdivia. Puedo buscar en <b>toda la información</b> de las fichas. Pregúnteme por ejemplo: <i>jóvenes menores de 18 años que consumen drogas</i>.';
+            const clausulas = iaClausulas(pregunta);
+            if (clausulas.length > 1 && !/informe|resumen|promedio|cumpl/.test(q0) && !iaDetectarInstrumentos(iaCorregir(q0))) { try { const rc = iaResponderCompuesta(pregunta, clausulas); if (rc) return rc; } catch (e) { console.error(e); } }
             let q = iaCorregir(q0);
             if (/informe|reporte/.test(q)) { const inf = iaGenerarInforme(); iaInformeActual = inf; return '<div class="ia-informe-inline">' + inf.html + '</div><div class="ia-dl"><button onclick="iaDescargarInforme(\'pdf\')"><i class="fas fa-file-pdf"></i> PDF</button><button onclick="iaDescargarInforme(\'xlsx\')"><i class="fas fa-file-excel"></i> Excel</button></div>'; }
             if (/resumen|como esta el programa|estado del programa|panorama/.test(q)) return iaGenerarInforme().html;
@@ -5478,36 +5586,10 @@
             const instr = iaDetectarInstrumentos(q);
             if (instr) q = q.replace(IA_INSTR_RE, ' ').replace(/\s+/g, ' ').trim();
 
-            // Universo: vigentes (por defecto), sin contacto, egresados o todos
-            let universo = act, etU = 'vigentes';
-            if (/sin contacto/.test(q)) { universo = jovenesVigentes.filter(j => j.situacionEUE === 'Ingreso sin contacto'); etU = 'con ingreso sin contacto'; }
-            else if (/egresad|no vigente|dados? de alta|ex jovenes/.test(q)) { universo = jovenesNoVigentes; etU = 'egresados (no vigentes)'; }
-            else if (/\b(todos los jovenes|historic|incluyendo egresados|vigentes y egresados)/.test(q)) { universo = jovenesVigentes.concat(jovenesNoVigentes); etU = 'registrados (vigentes y egresados)'; }
-            const base = universo.length;
-
-            const edad = iaParseEdad(q), egreso = iaParseEgreso(q), ingreso = iaParseIngreso(q);
-            let filtros = [];
-            [edad, egreso, ingreso].forEach(x => { if (x) filtros.push(x); });
-            const qRes = (egreso || ingreso || edad) ? q.replace(/sancion(es)? cumplida|\b\d+ (dias?|semanas?|meses|mes)\b/g, ' ') : q;
-            IA_FILTROS.forEach(f => {
-                const neg = new RegExp('\\b(no|sin|ni|nunca)\\s+(?:(?!y\\b|e\\b|con\\b|que\\b)\\w+\\s+){0,2}(?:' + f.k + ')').test(qRes);
-                const pos = new RegExp(f.k).test(qRes);
-                if (neg) filtros.push({ et: f.no || ('sin ' + f.et.replace(/^(con|en|de) /, '')), t: j => !f.t(j) });
-                else if (pos) filtros.push(f);
-            });
-            const ya = new Set(['consumoDrogas', 'enProgramaProteccion', 'estudiaActualmente', 'problemaSaludMental', 'problemaSaludFisica', 'tomaMedicamentos', 'tieneHijos', 'tuvoNecesidadUrgencia', 'simultaneidadSPE', 'simultaneidadRPA', 'ruralidad', 'situacionEUE']);
-            const genericos = iaGenericos(qRes, universo, !!edad, ya);
-            filtros.push(...genericos);
-            (pregunta.match(/\b(PRM|PIE|PEE|DCE|AFT-PF|OLN|FAE|PPF)\b/g) || []).forEach(s => { if (!genericos.some(g => g.cid === 'tipoPrograma')) filtros.push({ et: 'en programa ' + s, t: j => j.tipoPrograma === s }); });
-            const campos = iaCamposMencionados(qRes);
-            const camposLibres = campos.filter(c => !genericos.some(g => g.cid === c.id));
-            filtros.push(...iaFiltrosPorCampo(qRes, camposLibres, ya, universo));
-
-            // Varios valores del mismo campo ("problemático o ocasional") se combinan con "o"
-            const porCampo = {}, resto = [];
-            filtros.forEach(f => { if (f.cid && !f.soloRegistro && f.et.indexOf(': ') > 0) (porCampo[f.cid] = porCampo[f.cid] || []).push(f); else resto.push(f); });
-            Object.values(porCampo).forEach(g => resto.push(g.length === 1 ? g[0] : { cid: g[0].cid, et: g[0].et.split(': ')[0] + ': ' + g.map(x => x.et.split(': ').slice(1).join(': ')).join(' o '), t: j => g.some(x => x.t(j)) }));
-            filtros = resto;
+            // Grupo de partida: vigentes, o el grupo anterior si dice "de ellos"
+            const ctx = IA_CTX_RE.test(q) && iaUltimo && iaUltimo.lista.length ? { lista: iaUltimo.lista, et: 'del grupo anterior' } : null;
+            const F = iaFiltrosDe(q, pregunta, ctx);
+            let { filtros, universo, etU, base, campos, camposLibres } = F;
             if (instr) return iaRespuestaInstrumentos(instr, universo, filtros, etU, base);
             const quiereDist = /\bpor\b|mas frecuente|mas comun|predominante|distribucion|ranking|cual(es)? (es|son)|que .* hay|tipos? de/.test(q);
             if (quiereDist) {
@@ -5533,6 +5615,7 @@
                 const lista = universo.filter(j => filtros.every(f => f.t(j)));
                 const etiqueta = filtros.length ? filtros.map(f => f.et).join(' · ') : etU;
                 let r = '<b>' + lista.length + ' joven(es)</b> · ' + iaPct(lista.length, base) + ' de ' + base + ' ' + etU + '<div class="ia-nota">Criterio: ' + escHtml(etiqueta) + '</div>';
+                if (lista.length) iaUltimo = { lista, crit: etiqueta };
                 if (lista.length) {
                     const extra = camposLibres.filter(c => !c.esSiNo).slice(0, 3);
                     const idx = iaRegistrar({ id: 'listado', titulo: 'Jóvenes: ' + etiqueta, sub: lista.length + ' joven(es) · ' + iaPct(lista.length, base) + ' de ' + base + ' ' + etU, cols: IA_COLS_JOVEN.concat(extra.map(c => c.nombre)), filas: lista.map(j => iaFilaJoven(j).concat(extra.map(c => iaValor(j, c)))) });
@@ -5579,7 +5662,7 @@
 
         function iaLimpiar() {
             const log = document.getElementById('iaLog'); if (!log) return;
-            log.innerHTML = ''; iaResultados.length = 0;
+            log.innerHTML = ''; iaResultados.length = 0; iaUltimo = null;
             const inp = document.getElementById('iaInput'); if (inp) { inp.value = ''; inp.focus(); }
             renderAsistenteIA();
         }
