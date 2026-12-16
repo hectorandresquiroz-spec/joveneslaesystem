@@ -1397,6 +1397,12 @@
                             <p class="chart-desc">Jóvenes vigentes en programa de protección, según tipo de programa.</p>
                             <canvas id="chartProteccion" class="tall"></canvas>
                         </div>
+                        <div class="chart-box dash-third">
+                            <h3><span class="h-ico"><i class="fas fa-brain"></i></span> Salud mental <button class="btn-detalle" onclick="abrirDetallePerfil('saludMental')"><i class="fas fa-list-ul"></i> Ver detalle</button></h3>
+                            <div class="mini-kpi" id="kpiSaludMental"></div>
+                            <p class="chart-desc">Jóvenes vigentes que declaran problemas de salud mental en su ficha.</p>
+                            <canvas id="chartSaludMental" class="tall"></canvas>
+                        </div>
                     </div>
                     </div>
 
@@ -2625,6 +2631,11 @@
             campos.forEach(campo => {
                 const elemento = document.getElementById(campo);
                 if (elemento && j[campo] !== undefined) {
+                    // Si la lista desplegable de este navegador no tiene el valor guardado (tribunal o delito agregado en otro computador, caché borrada, etc.),
+                    // se agrega para que al guardar no se borre en silencio
+                    if (elemento.tagName === 'SELECT' && j[campo] !== '' && j[campo] !== null && ![...elemento.options].some(o => o.value === String(j[campo]))) {
+                        elemento.add(new Option(String(j[campo]), String(j[campo])));
+                    }
                     elemento.value = j[campo];
                 }
             });
@@ -4885,6 +4896,14 @@
                 grupo: j => j.tipoPrograma || 'Sin tipo registrado', orden: [],
                 cols: [['Tipo de programa', j => j.tipoPrograma], ['Nombre del programa', j => j.nombrePrograma], ['Fecha de ingreso', j => fmtDDMMYYYY(j.fechaIngresoPrograma)], ['Observaciones', j => j.obsProteccion], ['Comuna', j => j.comuna]]
             },
+            saludMental: {
+                titulo: 'Salud mental · detalle de jóvenes', icono: 'fa-brain',
+                grupo: j => j.problemaSaludMental === 'Sí' ? 'Con salud mental declarada' : 'Sin salud mental declarada',
+                orden: ['Con salud mental declarada', 'Sin salud mental declarada'],
+                cols: [['¿Salud mental?', j => j.problemaSaludMental === 'Sí' ? 'Sí' : 'No'], ['Especificación', j => j.problemaSaludMental === 'Sí' ? j.especificarSaludMental : ''],
+                    ['¿Toma medicamentos?', j => j.tomaMedicamentos === 'Sí' ? 'Sí' : 'No'], ['Medicamentos', j => j.tomaMedicamentos === 'Sí' ? j.medicamentos : ''],
+                    ['Previsión', j => j.prevSalud], ['Comuna', j => j.comuna]]
+            },
             etnia: {
                 titulo: 'Pertenencia étnica · detalle de jóvenes', icono: 'fa-users',
                 grupo: j => j.pertenenciaEtnica, orden: ['Mapuche', 'Aymara', 'Rapa Nui', 'Ninguna'],
@@ -4998,7 +5017,11 @@
             const paresProteccion = contarPor(enProteccion, j => j.tipoPrograma || 'Sin tipo registrado');
             crearGraficoPerfil('chartProteccion', 'bar', paresProteccion);
 
-            renderResumenPerfil(activos, { estudian, trabajan, conEtnia, consumidores: consumidores.length, paresDroga, enProteccion: enProteccion.length, paresProteccion });
+            const conSM = activos.filter(j => j.problemaSaludMental === 'Sí').length;
+            document.getElementById('kpiSaludMental').innerHTML = `<b>${conSM}</b> de ${tot} con salud mental declarada <span>${pct(conSM)}</span>`;
+            crearGraficoPerfil('chartSaludMental', 'doughnut', [['Con salud mental declarada', conSM], ['Sin salud mental declarada', tot - conSM]].filter(x => x[1] > 0));
+
+            renderResumenPerfil(activos, { estudian, trabajan, conEtnia, consumidores: consumidores.length, paresDroga, enProteccion: enProteccion.length, paresProteccion, saludMental: conSM });
 
             [['chartSanciones', chartSanciones], ['chartDelitos', chartDelitos], ['chartFamilia', chartFamilia], ['chartRangoEtario', chartRangoEtario]].forEach(([id, ch]) => {
                 estadoGrafico(id, !!(ch && ch.data && ch.data.datasets && ch.data.datasets.some(d => d.data.some(v => v > 0))));
@@ -5025,7 +5048,8 @@
                 ['Trabajan', '#10b981', d.trabajan, tot],
                 ['Pueblo originario', '#f59e0b', d.conEtnia, tot],
                 ['Consumo de drogas', '#ef4444', d.consumidores, tot],
-                ['En protección', '#8b5cf6', d.enProteccion, tot]
+                ['En protección', '#8b5cf6', d.enProteccion, tot],
+                ['Salud mental', '#06b6d4', d.saludMental, tot]
             ].map(([t, c, n, base]) =>
                 '<div class="rs-kpi" style="--c:' + c + '"><div class="rs-pct">' + pc(n, base) + '</div><div class="rs-top">' + t + '</div>' +
                 '<div class="rs-n">' + n + ' jóvenes</div></div>').join('');
