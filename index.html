@@ -1337,7 +1337,7 @@
                     </div>
                     <div class="dash-grid">
                         <div class="chart-box dash-full">
-                            <h3><span class="h-ico"><i class="fas fa-map-marked-alt"></i></span> Localidad de origen</h3>
+                            <h3><span class="h-ico"><i class="fas fa-map-marked-alt"></i></span> Localidad de origen <button class="btn-detalle" onclick="abrirDetallePerfil('comuna')"><i class="fas fa-list-ul"></i> Ver detalle</button></h3>
                             <div class="map-wrap">
                                 <div id="mapaComunas"></div>
                                 <div class="map-side">
@@ -1348,19 +1348,19 @@
                             </div>
                         </div>
                         <div class="chart-box dash-half">
-                            <h3><span class="h-ico"><i class="fas fa-tag"></i></span> Categorías de sanción <button class="sort-btn" onclick="sortChart('chartSanciones')"><i class="fas fa-sort-amount-down" id="iconSanciones"></i></button></h3>
+                            <h3><span class="h-ico"><i class="fas fa-tag"></i></span> Categorías de sanción <button class="btn-detalle" onclick="abrirDetallePerfil('sanciones')"><i class="fas fa-list-ul"></i> Ver detalle</button> <button class="sort-btn" style="margin-left:0;" onclick="sortChart('chartSanciones')"><i class="fas fa-sort-amount-down" id="iconSanciones"></i></button></h3>
                             <canvas id="chartSanciones"></canvas>
                         </div>
                         <div class="chart-box dash-half">
-                            <h3><span class="h-ico"><i class="fas fa-gavel"></i></span> Tipos de delito</h3>
+                            <h3><span class="h-ico"><i class="fas fa-gavel"></i></span> Tipos de delito <button class="btn-detalle" onclick="abrirDetallePerfil('delitos')"><i class="fas fa-list-ul"></i> Ver detalle</button></h3>
                             <canvas id="chartDelitos"></canvas>
                         </div>
                         <div class="chart-box dash-half">
-                            <h3><span class="h-ico"><i class="fas fa-home"></i></span> Tipo de familia <button class="sort-btn" onclick="sortChart('chartFamilia')"><i class="fas fa-sort-amount-down" id="iconFamilia"></i></button></h3>
+                            <h3><span class="h-ico"><i class="fas fa-home"></i></span> Tipo de familia <button class="btn-detalle" onclick="abrirDetallePerfil('familia')"><i class="fas fa-list-ul"></i> Ver detalle</button> <button class="sort-btn" style="margin-left:0;" onclick="sortChart('chartFamilia')"><i class="fas fa-sort-amount-down" id="iconFamilia"></i></button></h3>
                             <canvas id="chartFamilia"></canvas>
                         </div>
                         <div class="chart-box dash-half">
-                            <h3><span class="h-ico"><i class="fas fa-calendar-alt"></i></span> Rango etario <button class="sort-btn" onclick="sortChart('chartRangoEtario')"><i class="fas fa-sort-amount-down" id="iconRangoEtario"></i></button></h3>
+                            <h3><span class="h-ico"><i class="fas fa-calendar-alt"></i></span> Rango etario <button class="btn-detalle" onclick="abrirDetallePerfil('rango')"><i class="fas fa-list-ul"></i> Ver detalle</button> <button class="sort-btn" style="margin-left:0;" onclick="sortChart('chartRangoEtario')"><i class="fas fa-sort-amount-down" id="iconRangoEtario"></i></button></h3>
                             <canvas id="chartRangoEtario"></canvas>
                         </div>
                         <div class="chart-box dash-third">
@@ -1380,15 +1380,15 @@
                             <canvas id="chartEtnia" class="tall"></canvas>
                         </div>
                         <div class="chart-box dash-third">
-                            <h3><span class="h-ico"><i class="fas fa-cannabis"></i></span> Tipo de consumo</h3>
+                            <h3><span class="h-ico"><i class="fas fa-cannabis"></i></span> Tipo de consumo <button class="btn-detalle" onclick="abrirDetallePerfil('consumo')"><i class="fas fa-list-ul"></i> Ver detalle</button></h3>
                             <div class="mini-kpi" id="kpiConsumo"></div>
-                            <p class="chart-desc">Jóvenes vigentes con consumo de drogas, ordenados de mayor a menor.</p>
+                            <p class="chart-desc">Jóvenes vigentes según su consumo de drogas, incluidos quienes no consumen. Porcentajes sobre el total de jóvenes vigentes, de mayor a menor.</p>
                             <canvas id="chartTipoConsumo" class="tall"></canvas>
                         </div>
                         <div class="chart-box dash-third">
-                            <h3><span class="h-ico"><i class="fas fa-pills"></i></span> Tipo de droga</h3>
+                            <h3><span class="h-ico"><i class="fas fa-pills"></i></span> Tipo de droga <button class="btn-detalle" onclick="abrirDetallePerfil('droga')"><i class="fas fa-list-ul"></i> Ver detalle</button></h3>
                             <div class="mini-kpi" id="kpiDroga"></div>
-                            <p class="chart-desc">Un joven puede declarar más de una droga; los porcentajes son sobre el total de menciones. Ordenado de mayor a menor.</p>
+                            <p class="chart-desc">Un joven puede declarar más de una droga; los porcentajes son sobre el total de jóvenes vigentes, por eso pueden sumar más de 100%. Ordenado de mayor a menor.</p>
                             <canvas id="chartTipoDroga" class="tall"></canvas>
                         </div>
                         <div class="chart-box dash-third">
@@ -4753,6 +4753,11 @@
                 };
             } else {
                 cfg = { type: 'bar', data: { labels, datasets: [{ data: values, ...estiloBarra('#6366f1', true) }] }, options: opcionesBarras(true) };
+                if (opciones && opciones.base) {
+                    const b = opciones.base;
+                    cfg.options.plugins.datalabels.formatter = (v) => v > 0 ? v + '  ·  ' + Math.round((v / b) * 100) + '%' : '';
+                    cfg.options.plugins.tooltip.callbacks.label = (c) => c.parsed.x + ' joven(es) · ' + ((c.parsed.x / b) * 100).toFixed(1) + '% del total de jóvenes';
+                }
             }
             chartsPerfil[id] = new Chart(el, cfg);
         }
@@ -4896,6 +4901,43 @@
                 grupo: j => j.tipoPrograma || 'Sin tipo registrado', orden: [],
                 cols: [['Tipo de programa', j => j.tipoPrograma], ['Nombre del programa', j => j.nombrePrograma], ['Fecha de ingreso', j => fmtDDMMYYYY(j.fechaIngresoPrograma)], ['Observaciones', j => j.obsProteccion], ['Comuna', j => j.comuna]]
             },
+            comuna: {
+                titulo: 'Localidad de origen · detalle de jóvenes', icono: 'fa-map-marked-alt',
+                grupo: j => String(j.comuna || '').trim() ? nombreComuna(j.comuna) : '', orden: [],
+                cols: [['Comuna', j => String(j.comuna || '').trim() ? nombreComuna(j.comuna) : ''], ['Dirección', j => j.direccion], ['Edad', j => calcularEdadActual(j.fechaNacimiento) || j.edad], ['Tipo de joven', j => j.tipoJoven]]
+            },
+            sanciones: {
+                titulo: 'Categorías de sanción · detalle de jóvenes', icono: 'fa-tag',
+                grupo: j => getCategoriaSancionReal(j), orden: [],
+                cols: [['Categoría', j => getCategoriaSancionReal(j)], ['Sanción', j => ((parseInt(j.s1anios) || 0) || (parseInt(j.s1meses) || 0) || (parseInt(j.s1dias) || 0)) ? (parseInt(j.s1anios) || 0) + ' a · ' + (parseInt(j.s1meses) || 0) + ' m · ' + (parseInt(j.s1dias) || 0) + ' d' : ''],
+                    ['Abono (días)', j => parseInt(j.s1abono) || ''], ['Días cumplidos', j => calcularDatosSancion(j).diasCumplidos], ['Días restantes', j => calcularDatosSancion(j).diasRestantes],
+                    ['Egreso estimado', j => fmtDDMMYYYY(calcularDatosSancion(j).fechaEgresoEstimada)], ['Tribunal ejecución', j => j.tribunalEjecucion]]
+            },
+            delitos: {
+                titulo: 'Tipos de delito · detalle de jóvenes', icono: 'fa-gavel',
+                grupo: j => j.tipoDelito1, orden: [],
+                cols: [['Delito 1', j => j.tipoDelito1], ['Causal ingreso 1', j => j.causalIngreso1], ['Delito 2', j => j.tipoDelito2], ['Delito 3', j => j.tipoDelito3], ['RIT', j => j.ritCausa], ['Tribunal ejecución', j => j.tribunalEjecucion]]
+            },
+            familia: {
+                titulo: 'Tipo de familia · detalle de jóvenes', icono: 'fa-home',
+                grupo: j => j.tipoFamilia, orden: [],
+                cols: [['Tipo de familia', j => j.tipoFamilia], ['Vive con', j => j.viveCon], ['Adulto a cargo', j => j.adultoCargo], ['Relación con el adulto', j => j.relacionAdulto], ['Comuna', j => j.comuna]]
+            },
+            rango: {
+                titulo: 'Rango etario · detalle de jóvenes', icono: 'fa-calendar-alt',
+                grupo: j => j.rangoEtario, orden: [],
+                cols: [['Rango etario', j => j.rangoEtario], ['Edad', j => calcularEdadActual(j.fechaNacimiento) || j.edad], ['Fecha de nacimiento', j => fmtDDMMYYYY(j.fechaNacimiento)], ['Género', j => j.genero], ['Comuna', j => j.comuna]]
+            },
+            consumo: {
+                titulo: 'Tipo de consumo · detalle de jóvenes', icono: 'fa-cannabis',
+                grupo: j => j.consumoDrogas === 'Sí' ? j.tipoConsumo : 'Sin consumo', orden: [],
+                cols: [['¿Consume drogas?', j => j.consumoDrogas === 'Sí' ? 'Sí' : 'No'], ['Tipo de consumo', j => j.tipoConsumo], ['Droga(s)', j => j.tipoDroga], ['Institución de tratamiento', j => j.institucionTratamiento], ['Adherencia', j => j.tipoAdherencia], ['Fecha CRAFFT', j => fmtDDMMYYYY(j.fechaCrafft)], ['Comuna', j => j.comuna]]
+            },
+            droga: {
+                titulo: 'Tipo de droga · detalle de jóvenes', icono: 'fa-pills',
+                grupos: j => j.consumoDrogas !== 'Sí' ? ['Sin consumo'] : (() => { const d = drogasDe(j); return d.length ? d : ['Sin dato']; })(), orden: [],
+                cols: [['¿Consume drogas?', j => j.consumoDrogas === 'Sí' ? 'Sí' : 'No'], ['Droga(s)', j => j.tipoDroga], ['Tipo de consumo', j => j.tipoConsumo], ['Institución de tratamiento', j => j.institucionTratamiento], ['Adherencia', j => j.tipoAdherencia], ['Comuna', j => j.comuna]]
+            },
             saludMental: {
                 titulo: 'Salud mental · detalle de jóvenes', icono: 'fa-brain',
                 grupo: j => j.problemaSaludMental === 'Sí' ? 'Con salud mental declarada' : 'Sin salud mental declarada',
@@ -4911,6 +4953,16 @@
             }
         };
         const COLOR_GRUPO = ['#6366f1', '#22d3ee', '#f59e0b', '#10b981', '#ef4444', '#8b5cf6', '#ec4899', '#14b8a6', '#3b82f6'];
+
+        // Drogas declaradas por un joven (puede ser más de una); usa los mismos nombres que el gráfico "Tipo de droga"
+        let mapaNombreDroga = {};
+        const sinTildes = t => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+        function drogasDe(j) {
+            const partes = String(j.tipoDroga || '').split(/[,;\/+]|\sy\s|\se\s/i).map(x => x.trim()).filter(Boolean);
+            const vistos = new Set(), out = [];
+            partes.forEach(p => { const k = sinTildes(p.toLowerCase()); if (vistos.has(k)) return; vistos.add(k); out.push(mapaNombreDroga[k] || (p.charAt(0).toUpperCase() + p.slice(1).toLowerCase())); });
+            return out;
+        }
 
         function abrirDetallePerfil(tipo) {
             const cfg = DETALLE_CFG[tipo];
@@ -4930,7 +4982,9 @@
         function renderDetallePerfil() {
             const cfg = DETALLE_CFG[detallePerfilTipo];
             if (!cfg) return;
-            const valG = j => { const v = cfg.grupo(j); return (v === undefined || v === null || String(v).trim() === '') ? 'Sin dato' : String(v).trim(); };
+            const normG = v => (v === undefined || v === null || String(v).trim() === '') ? 'Sin dato' : String(v).trim();
+            const gruposDe = j => cfg.grupos ? cfg.grupos(j).map(normG) : [normG(cfg.grupo(j))];
+            const valG = j => gruposDe(j)[0];
             const q = normTxt(document.getElementById('detPerfilBuscar').value);
             const est = document.getElementById('detPerfilEstudia').value;
             const base = universoPerfil.filter(j => {
@@ -4940,14 +4994,17 @@
                 return true;
             });
             const conteo = {};
-            base.forEach(j => { const g = valG(j); conteo[g] = (conteo[g] || 0) + 1; });
-            const grupos = Object.keys(conteo).sort((a, b) => (cfg.orden.indexOf(a) + 1 || 99) - (cfg.orden.indexOf(b) + 1 || 99));
+            base.forEach(j => gruposDe(j).forEach(g => { conteo[g] = (conteo[g] || 0) + 1; }));
+            // Con orden definido se respeta; si no, de mayor a menor como en el gráfico ("Sin dato" al final)
+            const grupos = Object.keys(conteo).sort(cfg.orden.length
+                ? (a, b) => (cfg.orden.indexOf(a) + 1 || 99) - (cfg.orden.indexOf(b) + 1 || 99)
+                : (a, b) => ((a === 'Sin dato') - (b === 'Sin dato')) || conteo[b] - conteo[a] || a.localeCompare(b, 'es'));
             if (detallePerfilGrupo && !conteo[detallePerfilGrupo]) detallePerfilGrupo = '';
             document.getElementById('detPerfilChips').innerHTML =
                 '<button class="det-chip' + (detallePerfilGrupo === '' ? ' on' : '') + '" onclick="elegirGrupoDetalle(\'\')">Todos <b>' + base.length + '</b></button>' +
                 grupos.map((g, i) => '<button class="det-chip' + (detallePerfilGrupo === g ? ' on' : '') + '" style="--c:' + COLOR_GRUPO[i % COLOR_GRUPO.length] + '" data-g="' + escHtml(g) + '" onclick="elegirGrupoDetalle(this.dataset.g)"><i></i>' + escHtml(g) + ' <b>' + conteo[g] + '</b></button>').join('');
 
-            const lista = base.filter(j => !detallePerfilGrupo || valG(j) === detallePerfilGrupo)
+            const lista = base.filter(j => !detallePerfilGrupo || gruposDe(j).includes(detallePerfilGrupo))
                 .sort((a, b) => (cfg.orden.indexOf(valG(a)) + 1 || 99) - (cfg.orden.indexOf(valG(b)) + 1 || 99) || String(a.nombre || '').localeCompare(String(b.nombre || ''), 'es'));
             detallePerfilFilas = lista.map(j => [j.nombre || '', j.rut || '', ...cfg.cols.map(c => { const v = c[1](j); return (v === undefined || v === null || v === '') ? '—' : v; })]);
             const head = '<tr><th>Nombre</th><th>RUT</th>' + cfg.cols.map(c => '<th>' + c[0] + '</th>').join('') + '</tr>';
@@ -4994,8 +5051,13 @@
 
             // Consumo de drogas: tipo de consumo y tipo de droga (de mayor a menor)
             const consumidores = activos.filter(j => j.consumoDrogas === 'Sí');
-            document.getElementById('kpiConsumo').innerHTML = `<b>${consumidores.length}</b> de ${tot} con consumo de drogas <span>${pct(consumidores.length)}</span>`;
-            crearGraficoPerfil('chartTipoConsumo', 'bar', contarPor(consumidores, j => j.tipoConsumo));
+            const sinConsumo = tot - consumidores.length;
+            document.getElementById('kpiConsumo').innerHTML = `<b>${consumidores.length}</b> de ${tot} con consumo de drogas <span>${pct(consumidores.length)}</span> <em>· <b>${sinConsumo}</b> sin consumo (${pct(sinConsumo)})</em>`;
+            const paresConsumo = contarPor(consumidores, j => j.tipoConsumo).filter(x => x[0] !== 'Sin dato');
+            const consumoSinTipo = contarPor(consumidores, j => j.tipoConsumo).filter(x => x[0] === 'Sin dato');
+            if (sinConsumo) paresConsumo.push(['Sin consumo', sinConsumo]);
+            paresConsumo.sort((a, b) => b[1] - a[1]);
+            crearGraficoPerfil('chartTipoConsumo', 'bar', paresConsumo.concat(consumoSinTipo), { base: tot });
             const quitarTildes = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
             const cuentaDrogas = {}, nombreDroga = {}; let sinDroga = 0, conDroga = 0;
             consumidores.forEach(j => {
@@ -5007,10 +5069,11 @@
                     if (!nombreDroga[k]) { const orig = partes.find(p => quitarTildes(p.toLowerCase()) === k); nombreDroga[k] = orig.charAt(0).toUpperCase() + orig.slice(1).toLowerCase(); }
                 });
             });
+            mapaNombreDroga = nombreDroga;
             const paresDroga = Object.entries(cuentaDrogas).map(([k, v]) => [nombreDroga[k], v]).sort((a, b) => b[1] - a[1]);
             if (sinDroga) paresDroga.push(['Sin dato', sinDroga]);
-            document.getElementById('kpiDroga').innerHTML = `<b>${conDroga}</b> de ${consumidores.length} consumidores con droga registrada`;
-            crearGraficoPerfil('chartTipoDroga', 'bar', paresDroga);
+            document.getElementById('kpiDroga').innerHTML = `<b>${conDroga}</b> de ${tot} jóvenes con droga registrada <span>${pct(conDroga)}</span>` + (sinDroga ? ` <em>· ${sinDroga} consumidor(es) sin droga registrada</em>` : '');
+            crearGraficoPerfil('chartTipoDroga', 'bar', paresDroga, { base: tot });
 
             const enProteccion = activos.filter(j => j.enProgramaProteccion === 'Sí');
             document.getElementById('kpiProteccion').innerHTML = `<b>${enProteccion.length}</b> de ${tot} en programa de protección <span>${pct(enProteccion.length)}</span>`;
